@@ -100,6 +100,85 @@
         <offset>0</offset>
     </actionCalls>
     <actionCalls>
+        <name>New_Task_Action_1</name>
+        <label>Visit Property Action</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>NewTask</actionName>
+        <actionType>quickAction</actionType>
+        <connector>
+            <targetReference
+      >Copy_2_of_Send_Custom_Notification_Action_1</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>contextId</name>
+            <value>
+                <elementReference>Get_Contract_Bid_5.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>Subject</name>
+            <value>
+                <elementReference>VisitSubject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>OwnerId</name>
+            <value>
+                <elementReference
+        >Get_Contract_Bid_5.Lead_Owner__r.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>WhatId</name>
+            <value>
+                <elementReference>Get_Contract_Bid_5.Id</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>NewTask</nameSegment>
+        <offset>0</offset>
+    </actionCalls>
+    <actionCalls>
+        <name>Phone_Call_Task</name>
+        <label>Phone Call Task</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>NewTask</actionName>
+        <actionType>quickAction</actionType>
+        <connector>
+            <targetReference>Get_Custom_Notification</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>contextId</name>
+            <value>
+                <elementReference>Get_Contract_Bid_4.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>Subject</name>
+            <value>
+                <elementReference>PhoneCallSubject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>OwnerId</name>
+            <value>
+                <elementReference
+        >Get_Contract_Bid_4.Lead_Owner__r.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>WhatId</name>
+            <value>
+                <elementReference>Get_Contract_Bid_4.Id</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>NewTask</nameSegment>
+        <offset>0</offset>
+    </actionCalls>
+    <actionCalls>
         <name>Send_Alert_Email</name>
         <label>Send Alert Email</label>
         <locationX>0</locationX>
@@ -160,9 +239,6 @@
         <locationY>0</locationY>
         <actionName>emailSimple</actionName>
         <actionType>emailSimple</actionType>
-        <connector>
-            <targetReference>Log_Contract_Sent_Email</targetReference>
-        </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
@@ -262,7 +338,7 @@
         <actionName>emailSimple</actionName>
         <actionType>emailSimple</actionType>
         <connector>
-            <targetReference>Log_Reminder_1_Email</targetReference>
+            <targetReference>Get_Reminder_1_Envelope_Document</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -328,7 +404,7 @@
         <actionName>emailSimple</actionName>
         <actionType>emailSimple</actionType>
         <connector>
-            <targetReference>Log_Reminder_2_Email</targetReference>
+            <targetReference>Get_Reminder_2_Envelope_Document</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -394,7 +470,7 @@
         <actionName>emailSimple</actionName>
         <actionType>emailSimple</actionType>
         <connector>
-            <targetReference>Log_Reminder_3_Email</targetReference>
+            <targetReference>Get_Reminder_3_Envelope_Document</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -488,6 +564,84 @@
             <targetReference>Send_Custom_Notification_Action_1</targetReference>
         </connector>
     </assignments>
+    <decisions>
+        <name>Reminder_1_Document_Found</name>
+        <label>Reminder 1 Document Found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Log_Reminder_1_Text_Post</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Document</defaultConnectorLabel>
+        <rules>
+            <name>Reminder_1_Document_Present</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference
+        >Get_Reminder_1_Envelope_Document.dfsle__SourceId__c</leftValueReference>
+                <operator>IsBlank</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Log_Reminder_1_Post</targetReference>
+            </connector>
+            <label>Document Present</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Reminder_2_Document_Found</name>
+        <label>Reminder 2 Document Found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Log_Reminder_2_Text_Post</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Document</defaultConnectorLabel>
+        <rules>
+            <name>Reminder_2_Document_Present</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference
+        >Get_Reminder_2_Envelope_Document.dfsle__SourceId__c</leftValueReference>
+                <operator>IsBlank</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Log_Reminder_2_Post</targetReference>
+            </connector>
+            <label>Document Present</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Reminder_3_Document_Found</name>
+        <label>Reminder 3 Document Found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Log_Reminder_3_Text_Post</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Document</defaultConnectorLabel>
+        <rules>
+            <name>Reminder_3_Document_Present</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference
+        >Get_Reminder_3_Envelope_Document.dfsle__SourceId__c</leftValueReference>
+                <operator>IsBlank</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Log_Reminder_3_Post</targetReference>
+            </connector>
+            <label>Document Present</label>
+        </rules>
+    </decisions>
     <decisions>
         <name>Copy_1_of_Copy_1_of_Status_Check</name>
         <label>Copy 1 of Copy 1 of Status Check</label>
@@ -697,7 +851,7 @@
         </rules>
     </decisions>
     <description
-  >Contract Bid version of custom DocuSign reminders. Triggers on envelopes where dfsle__SourceId__c is a Contract Bid (a0b prefix).</description>
+  >Contract Bid version of custom DocuSign reminders. Triggers on envelopes where dfsle__SourceId__c is a Contract Bid (a0b prefix). The sent-contract Chatter log is a separate flow.</description>
     <environments>Default</environments>
     <formulas>
         <name>AgreementYearLabel_1</name>
@@ -789,315 +943,293 @@
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
     <recordCreates>
-        <name>New_Task_Action_1</name>
-        <label>Visit Property Action</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference
-      >Copy_2_of_Send_Custom_Notification_Action_1</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>OwnerId</field>
-            <value>
-                <elementReference
-        >Get_Contract_Bid_5.Lead_Owner__r.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Priority</field>
-            <value>
-                <stringValue>Normal</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Not Started</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <elementReference>VisitSubject</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>WhatId</field>
-            <value>
-                <elementReference>Get_Contract_Bid_5.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <object>Task</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Phone_Call_Task</name>
-        <label>Phone Call Task</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Get_Custom_Notification</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>OwnerId</field>
-            <value>
-                <elementReference
-        >Get_Contract_Bid_4.Lead_Owner__r.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Priority</field>
-            <value>
-                <stringValue>Normal</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Not Started</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <elementReference>PhoneCallSubject</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>WhatId</field>
-            <value>
-                <elementReference>Get_Contract_Bid_4.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <object>Task</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Log_Contract_Sent_Email</name>
-        <label>Log Contract Sent Email</label>
+        <name>Log_Reminder_1_Post</name>
+        <label>Log Reminder 1 Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <inputAssignments>
-            <field>RelatedToId</field>
-            <value>
-                <elementReference>Get_Contract_Bid_Sent.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <elementReference>ContractSentSubject</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>TextBody</field>
-            <value>
-                <elementReference>ContractSentBody</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>ToAddress</field>
-            <value>
-                <elementReference
-        >Get_Recipients_Sent.dfsle__Email__c</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>FromAddress</field>
-            <value>
-                <stringValue>office@premierswim.com</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>3</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Incoming</field>
-            <value>
-                <booleanValue>false</booleanValue>
-            </value>
-        </inputAssignments>
-        <object>EmailMessage</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Log_Reminder_1_Email</name>
-        <label>Log Reminder 1 Email</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <inputAssignments>
-            <field>RelatedToId</field>
-            <value>
-                <elementReference>Get_Contract_Bid.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <elementReference>ReminderSubject_1</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>TextBody</field>
+            <field>Body</field>
             <value>
                 <elementReference>Reminder1Body</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>ToAddress</field>
+            <field>ParentId</field>
+            <value>
+                <elementReference>Get_Contract_Bid.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>RelatedRecordId</field>
             <value>
                 <elementReference
-        >Get_Recipients.dfsle__Email__c</elementReference>
+        >Get_Reminder_1_Envelope_Document.dfsle__SourceId__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>CcAddress</field>
+            <field>Type</field>
             <value>
-                <elementReference
-        >Get_Contract_Bid.Lead_Owner__r.Email</elementReference>
+                <stringValue>ContentPost</stringValue>
             </value>
         </inputAssignments>
-        <inputAssignments>
-            <field>FromAddress</field>
-            <value>
-                <stringValue>office@premierswim.com</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>3</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Incoming</field>
-            <value>
-                <booleanValue>false</booleanValue>
-            </value>
-        </inputAssignments>
-        <object>EmailMessage</object>
+        <object>FeedItem</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordCreates>
     <recordCreates>
-        <name>Log_Reminder_2_Email</name>
-        <label>Log Reminder 2 Email</label>
+        <name>Log_Reminder_1_Text_Post</name>
+        <label>Log Reminder 1 Text Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <inputAssignments>
-            <field>RelatedToId</field>
+            <field>Body</field>
             <value>
-                <elementReference>Get_Contract_Bid_2.Id</elementReference>
+                <elementReference>Reminder1Body</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>Subject</field>
+            <field>ParentId</field>
             <value>
-                <elementReference>ReminderSubject_2</elementReference>
+                <elementReference>Get_Contract_Bid.Id</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>TextBody</field>
+            <field>Title</field>
+            <value>
+                <elementReference>ReminderSubject_1</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Type</field>
+            <value>
+                <stringValue>TextPost</stringValue>
+            </value>
+        </inputAssignments>
+        <object>FeedItem</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordCreates>
+        <name>Log_Reminder_2_Post</name>
+        <label>Log Reminder 2 Post</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Body</field>
             <value>
                 <elementReference>Reminder2Body</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>ToAddress</field>
+            <field>ParentId</field>
+            <value>
+                <elementReference>Get_Contract_Bid_2.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>RelatedRecordId</field>
             <value>
                 <elementReference
-        >Get_Recipients_2.dfsle__Email__c</elementReference>
+        >Get_Reminder_2_Envelope_Document.dfsle__SourceId__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>CcAddress</field>
+            <field>Type</field>
             <value>
-                <elementReference
-        >Get_Contract_Bid_2.Lead_Owner__r.Email</elementReference>
+                <stringValue>ContentPost</stringValue>
             </value>
         </inputAssignments>
-        <inputAssignments>
-            <field>FromAddress</field>
-            <value>
-                <stringValue>office@premierswim.com</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>3</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Incoming</field>
-            <value>
-                <booleanValue>false</booleanValue>
-            </value>
-        </inputAssignments>
-        <object>EmailMessage</object>
+        <object>FeedItem</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordCreates>
     <recordCreates>
-        <name>Log_Reminder_3_Email</name>
-        <label>Log Reminder 3 Email</label>
+        <name>Log_Reminder_2_Text_Post</name>
+        <label>Log Reminder 2 Text Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <inputAssignments>
-            <field>RelatedToId</field>
+            <field>Body</field>
             <value>
-                <elementReference>Get_Contract_Bid_3.Id</elementReference>
+                <elementReference>Reminder2Body</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>Subject</field>
+            <field>ParentId</field>
             <value>
-                <elementReference>ReminderSubject_3</elementReference>
+                <elementReference>Get_Contract_Bid_2.Id</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>TextBody</field>
+            <field>Title</field>
+            <value>
+                <elementReference>ReminderSubject_2</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Type</field>
+            <value>
+                <stringValue>TextPost</stringValue>
+            </value>
+        </inputAssignments>
+        <object>FeedItem</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordCreates>
+        <name>Log_Reminder_3_Post</name>
+        <label>Log Reminder 3 Post</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Body</field>
             <value>
                 <elementReference>Reminder3Body</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>ToAddress</field>
+            <field>ParentId</field>
+            <value>
+                <elementReference>Get_Contract_Bid_3.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>RelatedRecordId</field>
             <value>
                 <elementReference
-        >Get_Recipients_3.dfsle__Email__c</elementReference>
+        >Get_Reminder_3_Envelope_Document.dfsle__SourceId__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>CcAddress</field>
+            <field>Type</field>
             <value>
-                <elementReference
-        >Get_Contract_Bid_3.Lead_Owner__r.Email</elementReference>
+                <stringValue>ContentPost</stringValue>
             </value>
         </inputAssignments>
-        <inputAssignments>
-            <field>FromAddress</field>
-            <value>
-                <stringValue>office@premierswim.com</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>3</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Incoming</field>
-            <value>
-                <booleanValue>false</booleanValue>
-            </value>
-        </inputAssignments>
-        <object>EmailMessage</object>
+        <object>FeedItem</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordCreates>
+    <recordCreates>
+        <name>Log_Reminder_3_Text_Post</name>
+        <label>Log Reminder 3 Text Post</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Body</field>
+            <value>
+                <elementReference>Reminder3Body</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>ParentId</field>
+            <value>
+                <elementReference>Get_Contract_Bid_3.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Title</field>
+            <value>
+                <elementReference>ReminderSubject_3</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Type</field>
+            <value>
+                <stringValue>TextPost</stringValue>
+            </value>
+        </inputAssignments>
+        <object>FeedItem</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordLookups>
+        <name>Get_Reminder_1_Envelope_Document</name>
+        <label>Get Reminder 1 Envelope Document</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Reminder_1_Document_Found</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>dfsle__Envelope__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>dfsle__Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>ContentVersion</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>dfsle__Document__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>dfsle__SourceId__c</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Reminder_2_Envelope_Document</name>
+        <label>Get Reminder 2 Envelope Document</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Reminder_2_Document_Found</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>dfsle__Envelope__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>dfsle__Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>ContentVersion</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>dfsle__Document__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>dfsle__SourceId__c</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Reminder_3_Envelope_Document</name>
+        <label>Get Reminder 3 Envelope Document</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound
+    >true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Reminder_3_Document_Found</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>dfsle__Envelope__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>dfsle__Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>ContentVersion</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>dfsle__Document__c</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>dfsle__SourceId__c</queriedFields>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
     <recordLookups>
         <name>Copy_1_of_Get_Custom_Notification</name>
         <label>Copy 1 of Get Custom Notification</label>
@@ -1644,7 +1776,7 @@
             </value>
         </filters>
         <object>dfsle__Envelope__c</object>
-        <recordTriggerType>Update</recordTriggerType>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
         <scheduledPaths>
             <name>X3_Days_after_Contract_Sent</name>
             <connector>
