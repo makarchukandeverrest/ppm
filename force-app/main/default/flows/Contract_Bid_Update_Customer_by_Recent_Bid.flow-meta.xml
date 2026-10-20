@@ -98,9 +98,10 @@
             </value>
         </inputAssignments>
         <inputAssignments>
-            <field>Contract_Creator__c</field>
+            <field>Contract_Creator_Picklist__c</field>
             <value>
-                <elementReference>$Record.Record_Manager__c</elementReference>
+                <elementReference
+        >$Record.Contract_Creator_Picklist__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -402,7 +403,7 @@
             </value>
         </filters>
         <filters>
-            <field>Record_Manager__c</field>
+            <field>Contract_Creator_Picklist__c</field>
             <operator>IsChanged</operator>
             <value>
                 <booleanValue>true</booleanValue>
