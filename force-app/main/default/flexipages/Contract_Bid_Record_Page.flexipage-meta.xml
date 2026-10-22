@@ -233,6 +233,16 @@
                 </visibilityRule>
             </fieldInstance>
         </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Info_Verified__c</fieldItem>
+                <identifier>RecordInfo_Verified_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
         <name>overviewSummaryRight</name>
         <type>Facet</type>
     </flexiPageRegions>
