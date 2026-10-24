@@ -92,31 +92,69 @@ private class AutomationTaskCreatorTest {
   }
 
   @IsTest
-  static void createTasks_requiresSystemAdminContext() {
+  static void createTasks_upsertsOpenTaskDueDate() {
+    User automationUser = [
+      SELECT Id
+      FROM User
+      WHERE Email = 'ppm.automation@example.com'
+      LIMIT 1
+    ];
     User taskOwner = [
       SELECT Id
       FROM User
       WHERE Email = 'regional.manager@example.com'
       LIMIT 1
     ];
+    Account accountRecord = [
+      SELECT Id
+      FROM Account
+      WHERE Name = 'Automation Task Creator Account'
+      LIMIT 1
+    ];
 
-    AutomationTaskCreator.Request request = new AutomationTaskCreator.Request();
-    request.ownerId = taskOwner.Id;
-    request.subject = 'Should fail outside System Admin';
+    AutomationTaskCreator.automationUserIdOverride = automationUser.Id;
 
-    Boolean threw = false;
-    System.runAs(taskOwner) {
-      try {
-        AutomationTaskCreator.createTasks(
-          new List<AutomationTaskCreator.Request>{ request }
-        );
-      } catch (AutomationTaskCreator.AutomationTaskCreatorException e) {
-        threw = e.getMessage().contains('System Administrator');
-      }
-    }
-    System.assert(
-      threw,
-      'Expected AutomationTaskCreatorException when not System Administrator'
+    AutomationTaskCreator.Request first = new AutomationTaskCreator.Request();
+    first.ownerId = taskOwner.Id;
+    first.subject = 'Call about unopened contract: Test';
+    first.whatId = accountRecord.Id;
+    first.taskKey = 'CB_FOLLOW_UP_CALL';
+    first.upsertOpenTask = true;
+    first.activityDate = Date.today();
+
+    List<AutomationTaskCreator.Result> firstResults = AutomationTaskCreator.createTasks(
+      new List<AutomationTaskCreator.Request>{ first }
     );
+
+    AutomationTaskCreator.Request second = new AutomationTaskCreator.Request();
+    second.ownerId = taskOwner.Id;
+    second.subject = 'Call about unopened contract: Test';
+    second.whatId = accountRecord.Id;
+    second.taskKey = 'CB_FOLLOW_UP_CALL';
+    second.upsertOpenTask = true;
+    second.activityDate = Date.today().addDays(3);
+
+    Test.startTest();
+    List<AutomationTaskCreator.Result> secondResults = AutomationTaskCreator.createTasks(
+      new List<AutomationTaskCreator.Request>{ second }
+    );
+    Test.stopTest();
+
+    System.assertEquals(true, secondResults[0].updatedExisting);
+    System.assertEquals(firstResults[0].taskId, secondResults[0].taskId);
+    System.assertEquals(
+      1,
+      [
+        SELECT COUNT()
+        FROM Task
+        WHERE WhatId = :accountRecord.Id AND IsClosed = FALSE
+      ]
+    );
+    Task updated = [
+      SELECT ActivityDate
+      FROM Task
+      WHERE Id = :secondResults[0].taskId
+    ];
+    System.assertEquals(Date.today().addDays(3), updated.ActivityDate);
   }
 }
