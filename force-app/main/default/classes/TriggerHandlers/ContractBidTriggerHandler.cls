@@ -26,11 +26,15 @@ public with sharing class ContractBidTriggerHandler extends TriggerHandler {
       }
     }
     if (!bidsChangedStage.isEmpty()) {
-      ContractBidActivityStampService.stampStageChanges(bidsChangedStage, this.oldMap);
+      ContractBidActivityStampService.stampStageChanges(
+        bidsChangedStage,
+        this.oldMap
+      );
     }
   }
 
   protected override void afterUpdate() {
+    cleanupClosedBidAutomation();
     updateCurrentCustomerAccounts();
     disableRemindersWhenChecked();
   }
@@ -55,11 +59,32 @@ public with sharing class ContractBidTriggerHandler extends TriggerHandler {
     }
   }
 
+  private void cleanupClosedBidAutomation() {
+    Set<Id> closedBidIds = new Set<Id>();
+    for (Contract_Bid__c bid : this.newList) {
+      if (
+        stageChangedTo(bid, STAGE_CLOSED_WON) ||
+        stageChangedTo(bid, STAGE_CLOSED_LOST)
+      ) {
+        closedBidIds.add(bid.Id);
+      }
+    }
+    if (!closedBidIds.isEmpty()) {
+      ContractBidSendCleanupService.onBidsClosed(closedBidIds);
+    }
+  }
+
   private void disableRemindersWhenChecked() {
     Set<Id> stopReminderBidIds = new Set<Id>();
     for (Contract_Bid__c bid : this.newList) {
-      Contract_Bid__c oldBid = this.oldMap != null ? this.oldMap.get(bid.Id) : null;
-      if (bid.Stop_Sending_Reminders__c == true && (oldBid == null || oldBid.Stop_Sending_Reminders__c != true)) {
+      Contract_Bid__c oldBid = this.oldMap != null
+        ? this.oldMap.get(bid.Id)
+        : null;
+      if (
+        bid.Stop_Sending_Reminders__c == true &&
+        (oldBid == null ||
+        oldBid.Stop_Sending_Reminders__c != true)
+      ) {
         stopReminderBidIds.add(bid.Id);
       }
     }
@@ -67,7 +92,9 @@ public with sharing class ContractBidTriggerHandler extends TriggerHandler {
   }
 
   private Boolean stageChangedTo(Contract_Bid__c bid, String targetStage) {
-    String previousStage = this.oldMap != null ? this.oldMap.get(bid.Id)?.Stage__c : null;
+    String previousStage = this.oldMap != null
+      ? this.oldMap.get(bid.Id)?.Stage__c
+      : null;
     return bid.Stage__c == targetStage && previousStage != targetStage;
   }
 }
