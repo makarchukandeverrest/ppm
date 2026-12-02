@@ -1,14 +1,27 @@
 public without sharing class EmailMessageTriggerHandler extends TriggerHandler {
+  List<EmailMessage> newList;
   Map<Id, EmailMessage> newMap;
   Map<Id, EmailMessage> oldMap;
 
   public EmailMessageTriggerHandler() {
+    this.newList = (List<EmailMessage>) Trigger.new;
     this.newMap = (Map<Id, EmailMessage>) Trigger.newMap;
     this.oldMap = (Map<Id, EmailMessage>) Trigger.oldMap;
   }
 
   // ---------------- beforeInsert ----------------
   protected override void beforeInsert() {
+    List<EmailMessage> emailMessagesWithoutSource = new List<EmailMessage>();
+
+    for (EmailMessage em : newList) {
+      if (em.Email_Source__c == null) {
+        emailMessagesWithoutSource.add(em);
+      }
+    }
+
+    if (!emailMessagesWithoutSource.isEmpty()) {
+      EmailMessageSourceService.setEmailSource(emailMessagesWithoutSource);
+    }
   }
 
   // ---------------- afterInsert ----------------
