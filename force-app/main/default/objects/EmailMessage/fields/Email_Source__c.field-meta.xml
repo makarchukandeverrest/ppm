@@ -10,7 +10,7 @@
             <sorted>false</sorted>
             <value>
                 <fullName>Individual</fullName>
-                <default>true</default>
+                <default>false</default>
                 <label>Individual</label>
             </value>
             <value>
