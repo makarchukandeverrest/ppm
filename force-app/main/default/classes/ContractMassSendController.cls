@@ -1153,7 +1153,13 @@ public with sharing class ContractMassSendController {
     }
 
     if (!emails.isEmpty()) {
-      Messaging.SendEmailResult[] results = Messaging.sendEmail(emails, false);
+      EmailMessageSourceService.markMassSend();
+      Messaging.SendEmailResult[] results;
+      try {
+        results = Messaging.sendEmail(emails, false);
+      } finally {
+        EmailMessageSourceService.clearMassSend();
+      }
 
       for (Integer i = 0; i < results.size(); i++) {
         Messaging.SendEmailResult result = results[i];
