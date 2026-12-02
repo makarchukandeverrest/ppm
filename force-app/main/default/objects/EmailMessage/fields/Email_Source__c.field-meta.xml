@@ -23,6 +23,11 @@
                 <default>false</default>
                 <label>Outlook</label>
             </value>
+            <value>
+                <fullName>DocuSign</fullName>
+                <default>false</default>
+                <label>DocuSign</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

@@ -2,6 +2,7 @@ public with sharing class EmailMessageSourceService {
   public static final String SOURCE_MASS_SEND = 'MassSend';
   public static final String SOURCE_OUTLOOK = 'Outlook';
   public static final String SOURCE_INDIVIDUAL = 'Individual';
+  public static final String SOURCE_DOCUSIGN = 'DocuSign';
 
   private static Boolean massSendContext = false;
 
