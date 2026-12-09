@@ -7,9 +7,21 @@ import {
   unregisterRefreshHandler
 } from "lightning/refresh";
 import { getRecord, getFieldValue } from "lightning/uiRecordApi";
+import { getObjectInfo } from "lightning/uiObjectInfoApi";
+import TASK_OBJECT from "@salesforce/schema/Task";
 import getUnifiedActivities from "@salesforce/apex/UnifiedActivityController.getUnifiedActivities";
+import resolveContractCreatorUserId from "@salesforce/apex/ContractCreatorUserResolver.resolveUserId";
 
 const WHO_ID_OBJECTS = new Set(["Contact", "Lead"]);
+const BID_STAGE_BID_QUALIFIED = "Contact Made";
+// Negotiation Started = current API; Proposal/Review = label "Negotiation" on stage-update branch
+const BID_STAGES_NEGOTIATION = new Set([
+  "Negotiation Started",
+  "Proposal/Review"
+]);
+const RM_REQUEST_RECORD_TYPE_LABEL = "Regional Manager Request";
+const REQUEST_CONTRACT_SUBJECT = "Request a Contract Bid";
+const REQUEST_NEW_VERSION_SUBJECT = "Request New Version";
 
 const FILE_ICONS = {
   pdf: "doctype:pdf",
@@ -68,6 +80,9 @@ export default class UnifiedActivityFeed extends NavigationMixin(
   primaryContactId;
   primaryContactEmail = "";
   accountAddress = "";
+  currentStage;
+  contractCreatorPicklist;
+  rmRequestRecordTypeId;
   refreshHandlerId;
   activities = [];
   totalCount = 0;
@@ -87,6 +102,17 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     }
   }
 
+  @wire(getObjectInfo, { objectApiName: TASK_OBJECT })
+  wiredTaskObjectInfo({ data }) {
+    if (!data?.recordTypeInfos) {
+      return;
+    }
+    const match = Object.values(data.recordTypeInfos).find(
+      (rt) => rt.name === RM_REQUEST_RECORD_TYPE_LABEL && rt.available
+    );
+    this.rmRequestRecordTypeId = match?.recordTypeId;
+  }
+
   @wire(getRecord, {
     recordId: "$recordId",
     fields: "$activityDefaultFields"
@@ -103,6 +129,8 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     this.primaryContactId = this.resolvePrimaryContactId(data);
     this.primaryContactEmail = this.resolvePrimaryContactEmail(data);
     this.accountAddress = this.resolveAccountAddress(data);
+    this.currentStage = this.resolveCurrentStage(data);
+    this.contractCreatorPicklist = this.resolveContractCreatorPicklist(data);
   }
 
   // Nested Customer__r.Primary_Contact__c can fail on the parent wire; load from Account.
@@ -146,6 +174,23 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     }
   }
 
+  get isNegotiationStage() {
+    return BID_STAGES_NEGOTIATION.has(this.currentStage);
+  }
+
+  get showRequestContract() {
+    return (
+      this.objectApiName === "Contract_Bid__c" &&
+      (this.currentStage === BID_STAGE_BID_QUALIFIED || this.isNegotiationStage)
+    );
+  }
+
+  get requestContractSubject() {
+    return this.isNegotiationStage
+      ? REQUEST_NEW_VERSION_SUBJECT
+      : REQUEST_CONTRACT_SUBJECT;
+  }
+
   get effectiveConfig() {
     const defaults = DEFAULT_CONFIG[this.objectApiName] || {};
     return {
@@ -170,6 +215,8 @@ export default class UnifiedActivityFeed extends NavigationMixin(
       this.primaryContactEmail = "";
       this.accountAddress = "";
       this.relatedRecordId = undefined;
+      this.currentStage = undefined;
+      this.contractCreatorPicklist = undefined;
       if (value) {
         this.loadActivities(true);
       } else {
@@ -440,6 +487,25 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     this.loadActivities(false);
   }
 
+  async handleRequestContract() {
+    if (!this.recordId) {
+      return;
+    }
+
+    const defaults = {
+      ...this.getActivityDefaults(),
+      Subject: this.requestContractSubject
+    };
+    if (this.rmRequestRecordTypeId) {
+      defaults.RecordTypeId = this.rmRequestRecordTypeId;
+    }
+    const ownerId = await this.resolveContractCreatorOwnerId();
+    if (ownerId) {
+      defaults.OwnerId = ownerId;
+    }
+    this.openNewActivityRecord("Task", defaults, this.rmRequestRecordTypeId);
+  }
+
   handleNewTask() {
     this.openNewActivityRecord("Task", this.getActivityDefaults());
   }
@@ -507,10 +573,46 @@ export default class UnifiedActivityFeed extends NavigationMixin(
         .forEach((field) => fields.add(`${record.apiName}.${field}`));
     }
 
+    if (record.apiName === "Contract_Bid__c") {
+      fields.add(`${record.apiName}.Stage__c`);
+      fields.add(`${record.apiName}.Contract_Creator_Picklist__c`);
+    }
+
     if (fields.size === 0) {
       return undefined;
     }
     return Array.from(fields);
+  }
+
+  resolveCurrentStage(record) {
+    if (record.apiName !== "Contract_Bid__c") {
+      return undefined;
+    }
+    return getFieldValue(record, `${record.apiName}.Stage__c`);
+  }
+
+  resolveContractCreatorPicklist(record) {
+    if (record.apiName !== "Contract_Bid__c") {
+      return undefined;
+    }
+    return getFieldValue(
+      record,
+      `${record.apiName}.Contract_Creator_Picklist__c`
+    );
+  }
+
+  async resolveContractCreatorOwnerId() {
+    if (!this.contractCreatorPicklist) {
+      return undefined;
+    }
+    try {
+      return await resolveContractCreatorUserId({
+        picklistValue: this.contractCreatorPicklist
+      });
+    } catch (error) {
+      this.showError(error);
+      return undefined;
+    }
   }
 
   parseRelatedRecordConfig() {
@@ -640,12 +742,19 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     });
   }
 
-  openNewActivityRecord(objectApiName, defaults) {
+  openNewActivityRecord(objectApiName, defaults, recordTypeId) {
     if (!this.recordId) {
       return;
     }
 
     const fieldDefaults = defaults || this.getActivityDefaults();
+    const state = {
+      defaultFieldValues: encodeDefaultFieldValues(fieldDefaults),
+      navigationLocation: "RELATED_LIST"
+    };
+    if (recordTypeId) {
+      state.recordTypeId = recordTypeId;
+    }
 
     this[NavigationMixin.Navigate]({
       type: "standard__objectPage",
@@ -653,10 +762,7 @@ export default class UnifiedActivityFeed extends NavigationMixin(
         objectApiName,
         actionName: "new"
       },
-      state: {
-        defaultFieldValues: encodeDefaultFieldValues(fieldDefaults),
-        navigationLocation: "RELATED_LIST"
-      }
+      state
     });
   }
 
