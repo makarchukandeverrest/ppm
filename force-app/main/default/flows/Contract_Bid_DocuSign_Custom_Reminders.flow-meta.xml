@@ -144,38 +144,50 @@
         <label>Phone Call Task</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
-        <actionName>NewTask</actionName>
-        <actionType>quickAction</actionType>
+        <actionName>AutomationTaskCreator</actionName>
+        <actionType>apex</actionType>
         <connector>
             <targetReference>Get_Custom_Notification</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
-            <name>contextId</name>
-            <value>
-                <elementReference>Get_Contract_Bid_4.Id</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>Subject</name>
-            <value>
-                <elementReference>PhoneCallSubject</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>OwnerId</name>
+            <name>ownerId</name>
             <value>
                 <elementReference
         >Get_Contract_Bid_4.Lead_Owner__r.Id</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
-            <name>WhatId</name>
+            <name>subject</name>
+            <value>
+                <elementReference>PhoneCallSubject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>whatId</name>
             <value>
                 <elementReference>Get_Contract_Bid_4.Id</elementReference>
             </value>
         </inputParameters>
-        <nameSegment>NewTask</nameSegment>
+        <inputParameters>
+            <name>taskKey</name>
+            <value>
+                <stringValue>CB_FOLLOW_UP_CALL</stringValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>upsertOpenTask</name>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>activityDate</name>
+            <value>
+                <elementReference>$Flow.CurrentDate</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>AutomationTaskCreator</nameSegment>
         <offset>0</offset>
     </actionCalls>
     <actionCalls>
@@ -712,8 +724,16 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Contract_Bid_2.Viewed__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
-                <targetReference>Get_Recipients_2</targetReference>
+                <targetReference>Log_Reminder_2_Text_Post</targetReference>
             </connector>
             <label>Copy 1 of Still active</label>
         </rules>
@@ -750,8 +770,16 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Contract_Bid.Viewed__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
-                <targetReference>Get_Recipients</targetReference>
+                <targetReference>Log_Reminder_1_Text_Post</targetReference>
             </connector>
             <label>Still active</label>
         </rules>
@@ -812,8 +840,16 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Contract_Bid_4.Viewed__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
-                <targetReference>Phone_Call_Task</targetReference>
+                <targetReference>Log_Reminder_21_Text_Post</targetReference>
             </connector>
             <label>Continue</label>
         </rules>
@@ -850,9 +886,49 @@
             <label>Continue</label>
         </rules>
     </decisions>
+    <decisions>
+        <name>Is_New_Envelope_Sent</name>
+        <label>Is New Envelope Sent</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnectorLabel>Same Send</defaultConnectorLabel>
+        <rules>
+            <name>New_Send</name>
+            <conditionLogic>1 AND (2 OR 3)</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.dfsle__Sent__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Contract_Bid_Sent.Sent_Contract_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.dfsle__Sent__c</leftValueReference>
+                <operator>NotEqualTo</operator>
+                <rightValue>
+                    <elementReference
+          >Get_Contract_Bid_Sent.Sent_Contract_Date__c</elementReference>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Reset_Follow_Up_Timers</targetReference>
+            </connector>
+            <label>New Send</label>
+        </rules>
+    </decisions>
+
     <description
-  >Contract Bid version of custom DocuSign reminders. Triggers on envelopes where dfsle__SourceId__c is a Contract Bid (a0b prefix). The sent-contract Chatter log is a separate flow.</description>
+  >Contract Bid DocuSign reminders: Day 0 sent email kept; Day 7/14/21 unsigned Chatter on Contract Bid instead of customer follow-up emails; Day 21 still upserts RM call task. Stops when Viewed, Stop Sending Reminders, or envelope leaves Sent.</description>
     <environments>Default</environments>
+
     <formulas>
         <name>AgreementYearLabel_1</name>
         <dataType>String</dataType>
@@ -947,6 +1023,9 @@
         <label>Log Reminder 1 Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Follow_Up_Count_1</targetReference>
+        </connector>
         <inputAssignments>
             <field>Body</field>
             <value>
@@ -980,6 +1059,9 @@
         <label>Log Reminder 1 Text Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Follow_Up_Count_1</targetReference>
+        </connector>
         <inputAssignments>
             <field>Body</field>
             <value>
@@ -1012,6 +1094,9 @@
         <label>Log Reminder 2 Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Follow_Up_Count_2</targetReference>
+        </connector>
         <inputAssignments>
             <field>Body</field>
             <value>
@@ -1045,6 +1130,9 @@
         <label>Log Reminder 2 Text Post</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Follow_Up_Count_2</targetReference>
+        </connector>
         <inputAssignments>
             <field>Body</field>
             <value>
@@ -1061,6 +1149,35 @@
             <field>Title</field>
             <value>
                 <elementReference>ReminderSubject_2</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Type</field>
+            <value>
+                <stringValue>TextPost</stringValue>
+            </value>
+        </inputAssignments>
+        <object>FeedItem</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordCreates>
+        <name>Log_Reminder_21_Text_Post</name>
+        <label>Log Reminder 21 Text Post</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Follow_Up_Count_3</targetReference>
+        </connector>
+        <inputAssignments>
+            <field>Body</field>
+            <value>
+                <elementReference>Reminder21Body</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>ParentId</field>
+            <value>
+                <elementReference>Get_Contract_Bid_4.Id</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>
@@ -1554,7 +1671,7 @@
         <assignNullValuesIfNoRecordsFound
     >false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Get_Customer_Sent</targetReference>
+            <targetReference>Is_New_Envelope_Sent</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -1752,6 +1869,139 @@
         <object>dfsle__Recipient__c</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
+    <recordUpdates>
+        <name>Reset_Follow_Up_Timers</name>
+        <label>Reset Follow-Up Timers</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Get_Customer_Sent</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.dfsle__SourceId__c</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Follow_Up_Count__c</field>
+            <value>
+                <numberValue>0.0</numberValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Viewed__c</field>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Expired_No_Response__c</field>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Opened_Follow_Up_Task_Created__c</field>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Next_Follow_up_Date__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Opened_Date__c</field>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Sent_Contract_Date__c</field>
+            <value>
+                <elementReference>$Record.dfsle__Sent__c</elementReference>
+            </value>
+        </inputAssignments>
+
+        <inputAssignments>
+            <field>Contract_Status__c</field>
+            <value>
+                <stringValue>Active</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Stop_Sending_Reminders__c</field>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </inputAssignments>
+        <object>Contract_Bid__c</object>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Set_Follow_Up_Count_1</name>
+        <label>Set Follow-Up Count 1</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Contract_Bid.Id</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Follow_Up_Count__c</field>
+            <value>
+                <numberValue>1.0</numberValue>
+            </value>
+        </inputAssignments>
+        <object>Contract_Bid__c</object>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Set_Follow_Up_Count_2</name>
+        <label>Set Follow-Up Count 2</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Contract_Bid_2.Id</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Follow_Up_Count__c</field>
+            <value>
+                <numberValue>2.0</numberValue>
+            </value>
+        </inputAssignments>
+        <object>Contract_Bid__c</object>
+    </recordUpdates>
+    <recordUpdates>
+        <name>Set_Follow_Up_Count_3</name>
+        <label>Set Follow-Up Count 3</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Phone_Call_Task</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Contract_Bid_4.Id</elementReference>
+            </value>
+        </filters>
+        <inputAssignments>
+            <field>Follow_Up_Count__c</field>
+            <value>
+                <numberValue>3.0</numberValue>
+            </value>
+        </inputAssignments>
+        <object>Contract_Bid__c</object>
+    </recordUpdates>
     <start>
         <locationX>0</locationX>
         <locationY>0</locationY>
@@ -1778,56 +2028,34 @@
         <object>dfsle__Envelope__c</object>
         <recordTriggerType>CreateAndUpdate</recordTriggerType>
         <scheduledPaths>
-            <name>X3_Days_after_Contract_Sent</name>
+            <name>X7_Days_Reminder_1</name>
             <connector>
                 <targetReference>Get_Contract_Bid</targetReference>
             </connector>
-            <label>3 Days After Contract Sent</label>
-            <offsetNumber>3</offsetNumber>
-            <offsetUnit>Days</offsetUnit>
-            <recordField>dfsle__Sent__c</recordField>
-            <timeSource>RecordField</timeSource>
-        </scheduledPaths>
-        <scheduledPaths>
-            <name>X4_Days_After_Reminder_1</name>
-            <connector>
-                <targetReference>Get_Contract_Bid_2</targetReference>
-            </connector>
-            <label>4 Days After Reminder 1</label>
+            <label>7 Days Reminder 1</label>
             <offsetNumber>7</offsetNumber>
             <offsetUnit>Days</offsetUnit>
             <recordField>dfsle__Sent__c</recordField>
             <timeSource>RecordField</timeSource>
         </scheduledPaths>
         <scheduledPaths>
-            <name>X3_Days_After_Reminder_2</name>
+            <name>X14_Days_Reminder_2</name>
             <connector>
-                <targetReference>Get_Contract_Bid_3</targetReference>
+                <targetReference>Get_Contract_Bid_2</targetReference>
             </connector>
-            <label>3 Days After Reminder 2</label>
-            <offsetNumber>10</offsetNumber>
-            <offsetUnit>Days</offsetUnit>
-            <recordField>dfsle__Sent__c</recordField>
-            <timeSource>RecordField</timeSource>
-        </scheduledPaths>
-        <scheduledPaths>
-            <name>X4_Days_After_Reminder_3</name>
-            <connector>
-                <targetReference>Get_Contract_Bid_4</targetReference>
-            </connector>
-            <label>4 Days After Reminder 3</label>
+            <label>14 Days Reminder 2</label>
             <offsetNumber>14</offsetNumber>
             <offsetUnit>Days</offsetUnit>
             <recordField>dfsle__Sent__c</recordField>
             <timeSource>RecordField</timeSource>
         </scheduledPaths>
         <scheduledPaths>
-            <name>X1_Day_After_Phone_Call</name>
+            <name>X21_Days_Call_Task</name>
             <connector>
-                <targetReference>Get_Contract_Bid_5</targetReference>
+                <targetReference>Get_Contract_Bid_4</targetReference>
             </connector>
-            <label>1 Day After Phone Call Task</label>
-            <offsetNumber>15</offsetNumber>
+            <label>21 Days Call Task</label>
+            <offsetNumber>21</offsetNumber>
             <offsetUnit>Days</offsetUnit>
             <recordField>dfsle__Sent__c</recordField>
             <timeSource>RecordField</timeSource>
@@ -1873,28 +2101,20 @@ Premier Pool Management Contracts Team</text>
     <textTemplates>
         <name>Reminder1Body</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>{!GreetingLine_1}
-
-Just a quick note to make sure the DocuSign agreement came through on your end.
-
-If you didn’t see it or need it resent, I’m happy to take care of that. And of course, let me know if there’s anything you’d like to go over.
-
-Thank you,
-Premier Pool Management Contracts Team</text>
+        <text
+    >The contract has not been signed after 7 days. Please follow up.</text>
     </textTemplates>
     <textTemplates>
         <name>Reminder2Body</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>{!GreetingLine_2}
-
-I wanted to touch base as we start mapping out staffing and preseason planning for {!ContractSeasonYear_2}. Finalizing the agreement helps us reserve your team and schedule accordingly.
-
-Whenever you have a moment, I’d appreciate an idea of your timeline so we can plan ahead on our side.
-
-Looking forward to working together.
-
-Best,
-Premier Pool Management Contracts Team</text>
+        <text
+    >The contract has not been signed after 14 days. Please follow up.</text>
+    </textTemplates>
+    <textTemplates>
+        <name>Reminder21Body</name>
+        <isViewedAsPlainText>true</isViewedAsPlainText>
+        <text
+    >The contract has not been signed after 21 days. Please follow up.</text>
     </textTemplates>
     <textTemplates>
         <name>Reminder3Body</name>
