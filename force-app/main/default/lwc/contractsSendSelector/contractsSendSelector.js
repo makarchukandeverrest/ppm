@@ -2,6 +2,7 @@ import { LightningElement, wire, track, api } from 'lwc';
 import getAccountsWithFiles from '@salesforce/apex/AccountFilesController.getAccountsWithFiles';
 import getFilterOptions from '@salesforce/apex/AccountFilesController.getFilterOptions';
 import sendEnvelopeWithSignature from '@salesforce/apex/DocuSignDfsleEnvelopeService.sendEnvelopeWithSignature';
+import getPremierPoolTemplatesForUi from '@salesforce/apex/ContractMassSendController.getPremierPoolTemplatesForUi';
 import { CloseActionScreenEvent } from 'lightning/actions';
 
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
@@ -16,6 +17,10 @@ export default class ContractsSendSelector extends NavigationMixin(LightningElem
     @track statusMessage = '';
     @track statusVariant = 'info';
     @track showConfirmationModal = false;
+    @track emailTemplateOptions = [];
+    selectedEmailTemplateId;
+    emailSubject = '';
+    emailBody = '';
     @api recordId;
     @api availableActions;
     // Must not stay undefined — LWC @wire skips Apex if any reactive param is undefined
@@ -71,9 +76,11 @@ export default class ContractsSendSelector extends NavigationMixin(LightningElem
 
     connectedCallback() {
         this._hasBooted = true;
+        // Fallback when not on record Quick Action (e.g. custom tab / URL open).
         if (!this.recordId) {
             const urlParams = new URLSearchParams(window.location.search);
-            this.recordId = urlParams.get('recordId') || urlParams.get('c__recordId');
+            this._urlRecordId =
+                urlParams.get('recordId') || urlParams.get('c__recordId');
         }
         console.log('[SendContracts] boot', this.effectiveRecordId, JSON.stringify(this.recordIds || null));
         // Default envelope expires = today + default days (120), not before min date
@@ -85,7 +92,28 @@ export default class ContractsSendSelector extends NavigationMixin(LightningElem
         if (!this._userSetYear) {
             this.contractYearFilter = this._getCurrentContractYear();
         }
+        this.loadEmailTemplates();
         this.loadAccounts();
+    }
+
+    async loadEmailTemplates() {
+        try {
+            const templates = await getPremierPoolTemplatesForUi();
+            this.emailTemplateOptions = (templates || []).map((t) => ({
+                label: t.name,
+                value: t.id
+            }));
+        } catch (e) {
+            this.emailTemplateOptions = [];
+            console.error('[SendContracts] loadEmailTemplates', e);
+        }
+    }
+
+    handleEmailTemplateChange(event) {
+        const { templateId, subject, body } = event.detail || {};
+        this.selectedEmailTemplateId = templateId;
+        this.emailSubject = subject || '';
+        this.emailBody = body || '';
     }
 
     get effectiveRecordId() {
@@ -229,6 +257,8 @@ export default class ContractsSendSelector extends NavigationMixin(LightningElem
     }
 
     delay(ms) {
+        // Intentional pause between send batches / UI status updates.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
 

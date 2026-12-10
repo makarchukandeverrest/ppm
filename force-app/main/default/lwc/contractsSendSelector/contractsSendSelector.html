@@ -13,6 +13,13 @@
                 <lightning-spinner alternative-text="Sending envelopes" size="medium"></lightning-spinner>
             </div>
         </template>
+
+        <c-email-template-selector
+            template-options={emailTemplateOptions}
+            ontemplatechange={handleEmailTemplateChange}
+            onemailchange={handleEmailTemplateChange}>
+        </c-email-template-selector>
+
         <!-- Filter Section -->
         <div class="slds-m-around_medium filter-section">
             <h3 class="slds-text-heading_small slds-m-bottom_small">
