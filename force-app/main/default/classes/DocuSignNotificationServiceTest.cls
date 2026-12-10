@@ -38,7 +38,7 @@ private class DocuSignNotificationServiceTest {
     String activeStageName = activeStageSettings != null &&
       String.isNotBlank(activeStageSettings.Stage_Names__c)
       ? activeStageSettings.Stage_Names__c.split(',')[0].trim()
-      : 'Information Verified';
+      : 'Contact Made';
 
     Contract_Bid__c bid = new Contract_Bid__c(
       Name = 'Test Contract Bid',

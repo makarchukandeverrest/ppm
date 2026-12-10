@@ -947,7 +947,7 @@ public class UnifiedActivityControllerTest {
     Contract_Bid__c bid = new Contract_Bid__c(
       Name = 'Unified Bid Email Test',
       Customer__c = customer.Id,
-      Stage__c = 'Information Verified'
+      Stage__c = 'Contact Made'
     );
     insert bid;
 
