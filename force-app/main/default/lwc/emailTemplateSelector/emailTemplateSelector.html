@@ -1,0 +1,42 @@
+<template>
+    <div class="slds-p-around_medium slds-border_bottom slds-is-relative">
+        <template if:true={isLoadingDetails}>
+            <lightning-spinner
+                alternative-text="Loading template"
+                size="small"
+            ></lightning-spinner>
+        </template>
+
+        <lightning-combobox
+            name="template"
+            label="Email Template"
+            placeholder="Select an email template"
+            value={selectedTemplateId}
+            options={templateOptions}
+            onchange={handleTemplateChange}
+            disabled={isLoadingDetails}
+        >
+        </lightning-combobox>
+
+        <template if:true={selectedTemplateId}>
+            <div class="slds-m-top_medium">
+                <lightning-input
+                    label="Subject"
+                    value={subject}
+                    onchange={handleSubjectChange}
+                    class="slds-m-bottom_small"
+                    disabled={isLoadingDetails}
+                >
+                </lightning-input>
+
+                <label class="slds-form-element__label">Body</label>
+                <lightning-input-rich-text
+                    value={body}
+                    onchange={handleBodyChange}
+                    disabled={isLoadingDetails}
+                >
+                </lightning-input-rich-text>
+            </div>
+        </template>
+    </div>
+</template>

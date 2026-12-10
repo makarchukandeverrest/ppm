@@ -6,7 +6,6 @@ import { CloseActionScreenEvent } from "lightning/actions";
 import getInitData from "@salesforce/apex/ContractMassSendController.getInitData";
 import getInitDataFiltered from "@salesforce/apex/ContractMassSendController.getInitDataFiltered";
 import sendContracts from "@salesforce/apex/ContractMassSendController.sendContracts";
-import getTemplateDetails from "@salesforce/apex/ContractMassSendController.getTemplateDetails";
 import previewEmail from "@salesforce/apex/ContractMassSendController.previewEmail";
 import getFilterOptions from "@salesforce/apex/AccountFilesController.getFilterOptions";
 
@@ -60,7 +59,6 @@ export default class EmailMassSendBase extends NavigationMixin(
   subject = "";
   body = "";
   hasEditedGlobalEmail = false;
-  skipNextBodyChange = false;
 
   isLoading = false;
   isUpdating = false;
@@ -449,45 +447,26 @@ export default class EmailMassSendBase extends NavigationMixin(
   /* =====================================================
        EVENTS
     ===================================================== */
-  async handleTemplateChange(event) {
-    this.selectedTemplateId = event.detail.value;
-    this.isLoading = true;
-
-    try {
-      const details = await getTemplateDetails({
-        templateId: this.selectedTemplateId
-      });
-      this.subject = details.subject;
-      this.body = details.body;
-      this.hasEditedGlobalEmail = false;
-      this.skipNextBodyChange = true;
-      this.customers = this.customers.map((c) => ({
-        ...c,
-        emailSubjectOverride: null,
-        emailBodyOverride: null
-      }));
-      this.applyCustomerDisplayFields();
-    } catch {
-      this.toast("Error", "Could not load template details", "error");
-    } finally {
-      this.isLoading = false;
-    }
-  }
-
-  handleSubjectChange(event) {
-    this.subject = event.detail.value;
-    this.hasEditedGlobalEmail = true;
+  handleTemplateSelectorTemplateChange(event) {
+    const { templateId, subject, body, hasEdited } = event.detail || {};
+    this.selectedTemplateId = templateId;
+    this.subject = subject || "";
+    this.body = body || "";
+    this.hasEditedGlobalEmail = !!hasEdited;
+    this.customers = this.customers.map((c) => ({
+      ...c,
+      emailSubjectOverride: null,
+      emailBodyOverride: null
+    }));
     this.applyCustomerDisplayFields();
   }
 
-  handleBodyChange(event) {
-    this.body = event.detail.value;
-    if (this.skipNextBodyChange) {
-      this.skipNextBodyChange = false;
-      this.applyCustomerDisplayFields();
-      return;
-    }
-    this.hasEditedGlobalEmail = true;
+  handleTemplateSelectorEmailChange(event) {
+    const { templateId, subject, body, hasEdited } = event.detail || {};
+    this.selectedTemplateId = templateId;
+    this.subject = subject || "";
+    this.body = body || "";
+    this.hasEditedGlobalEmail = !!hasEdited;
     this.applyCustomerDisplayFields();
   }
 
