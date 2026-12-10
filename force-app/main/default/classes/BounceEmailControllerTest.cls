@@ -19,7 +19,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c testContract = new Contract_Bid__c(
       Name = 'Test Contract Bid',
       Customer__c = testAccount.Id,
-      Stage__c = 'Information Verified'
+      Stage__c = 'Contact Made'
     );
     insert testContract;
   }
@@ -87,7 +87,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Test Contract Bid'
+      WHERE Customer__c = :testAccount.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -123,7 +123,8 @@ private class BounceEmailControllerTest {
     Contract_Bid__c nonMatchingContract = new Contract_Bid__c(
       Name = 'Non-Matching Contract',
       Customer__c = testAcc.Id,
-      Stage__c = 'Need Contact Verification'
+      Stage__c = 'Need Contact Verification',
+      Contract_Year__c = '2024-2025'
     );
     insert nonMatchingContract;
 
@@ -146,7 +147,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c unchangedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Non-Matching Contract'
+      WHERE Id = :nonMatchingContract.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -174,7 +175,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c anotherContract = new Contract_Bid__c(
       Name = 'Another Contract',
       Customer__c = anotherAccount.Id,
-      Stage__c = 'Information Verified'
+      Stage__c = 'Contact Made'
     );
     insert anotherContract;
 
@@ -264,7 +265,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Test Contract Bid'
+      WHERE Customer__c = :testAcc.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -338,7 +339,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Test Contract Bid'
+      WHERE Customer__c = :testAcc.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -380,7 +381,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Test Contract Bid'
+      WHERE Customer__c = :testAcc.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -404,7 +405,8 @@ private class BounceEmailControllerTest {
     Contract_Bid__c testContract = new Contract_Bid__c(
       Name = 'Contract Bid RelatedTo Test',
       Customer__c = testAcc.Id,
-      Stage__c = 'Information Verified'
+      Stage__c = 'Contact Made',
+      Contract_Year__c = '2025-2026'
     );
     insert testContract;
 
@@ -427,7 +429,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Contract Bid RelatedTo Test'
+      WHERE Id = :testContract.Id
       LIMIT 1
     ];
     System.assertEquals(
@@ -458,7 +460,8 @@ private class BounceEmailControllerTest {
     Contract_Bid__c testContract = new Contract_Bid__c(
       Name = 'Fallback Email Test Contract',
       Customer__c = testAcc.Id,
-      Stage__c = 'Information Verified'
+      Stage__c = 'Contact Made',
+      Contract_Year__c = '2026-2027'
     );
     insert testContract;
 
@@ -478,7 +481,7 @@ private class BounceEmailControllerTest {
     Contract_Bid__c updatedContract = [
       SELECT Id, Stage__c
       FROM Contract_Bid__c
-      WHERE Name = 'Fallback Email Test Contract'
+      WHERE Id = :testContract.Id
       LIMIT 1
     ];
     System.assertEquals(

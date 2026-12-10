@@ -65,18 +65,21 @@ private class ContractBidBudgetSeasonServiceTest {
         Name = 'Current Month Bid',
         Customer__c = customer.Id,
         Budget_Season__c = currentMonth,
-        Lead_Owner__c = regionalManager.Id
+        Lead_Owner__c = regionalManager.Id,
+        Contract_Year__c = '2025-2026'
       ),
       new Contract_Bid__c(
         Name = 'Other Month Bid',
         Customer__c = customer.Id,
         Budget_Season__c = otherMonth,
-        Lead_Owner__c = regionalManager.Id
+        Lead_Owner__c = regionalManager.Id,
+        Contract_Year__c = '2024-2025'
       ),
       new Contract_Bid__c(
         Name = 'Current Month No Owner',
         Customer__c = customer.Id,
-        Budget_Season__c = currentMonth
+        Budget_Season__c = currentMonth,
+        Contract_Year__c = '2026-2027'
       )
     };
   }
@@ -92,7 +95,9 @@ private class ContractBidBudgetSeasonServiceTest {
     Contract_Bid__c currentMonthBid = [
       SELECT Id
       FROM Contract_Bid__c
-      WHERE Name = 'Current Month Bid'
+      WHERE
+        Budget_Season__c = :MONTHS[Date.today().month() - 1]
+        AND Lead_Owner__c = :regionalManager.Id
       LIMIT 1
     ];
     User automationUser = [
@@ -155,6 +160,12 @@ private class ContractBidBudgetSeasonServiceTest {
     ContractBidBudgetSeasonService.createTasks();
     Test.stopTest();
 
+    User regionalManager = [
+      SELECT Id
+      FROM User
+      WHERE Email = 'budget.season.rm@example.com'
+      LIMIT 1
+    ];
     List<Task> tasks = [
       SELECT Id
       FROM Task
@@ -162,7 +173,9 @@ private class ContractBidBudgetSeasonServiceTest {
         WhatId IN (
           SELECT Id
           FROM Contract_Bid__c
-          WHERE Name = 'Current Month Bid'
+          WHERE
+            Budget_Season__c = :MONTHS[Date.today().month() - 1]
+            AND Lead_Owner__c = :regionalManager.Id
         )
         AND Subject = :ContractBidBudgetSeasonService.TASK_SUBJECT
     ];
@@ -182,6 +195,12 @@ private class ContractBidBudgetSeasonServiceTest {
       LIMIT 1
     ];
     AutomationTaskCreator.automationUserIdOverride = automationUser.Id;
+    User regionalManager = [
+      SELECT Id
+      FROM User
+      WHERE Email = 'budget.season.rm@example.com'
+      LIMIT 1
+    ];
 
     Test.startTest();
     ContractBidBudgetSeasonScheduler.scheduleMonthly();
@@ -194,7 +213,9 @@ private class ContractBidBudgetSeasonServiceTest {
         WhatId IN (
           SELECT Id
           FROM Contract_Bid__c
-          WHERE Name = 'Current Month Bid'
+          WHERE
+            Budget_Season__c = :MONTHS[Date.today().month() - 1]
+            AND Lead_Owner__c = :regionalManager.Id
         )
     ];
     System.assertEquals(

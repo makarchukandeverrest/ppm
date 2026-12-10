@@ -17,35 +17,36 @@ private class ContractBidLabelsFillerTest {
       new Contract_Bid__c(
         Name = 'Previous Year Bid',
         Customer__c = labelsCustomer.Id,
-        Stage__c = 'Contact Verified and Updated',
+        Stage__c = 'Contact Made',
         Contract_Year__c = '2025-2026',
         Label__c = 'Hot Lead'
       ),
       new Contract_Bid__c(
         Name = 'Previous Year',
         Customer__c = targetCustomer.Id,
-        Stage__c = 'Contact Verified and Updated',
+        Stage__c = 'Contact Made',
         Contract_Year__c = '2025-2026',
         Label__c = 'Warm Lead'
       ),
       new Contract_Bid__c(
         Name = 'Older Year',
         Customer__c = targetCustomer.Id,
-        Stage__c = 'Contact Verified and Updated',
+        Stage__c = 'Contact Made',
         Contract_Year__c = '2024-2025',
         Label__c = 'Cold Lead'
       ),
       new Contract_Bid__c(
         Name = 'Other Previous Year',
         Customer__c = otherCustomer.Id,
-        Stage__c = 'Contact Verified and Updated',
+        Stage__c = 'Contact Made',
         Contract_Year__c = '2025-2026',
         Label__c = 'Hot Lead'
       ),
       new Contract_Bid__c(
         Name = 'Oak Pool 2025 - 2026',
         Customer__c = nameYearCustomer.Id,
-        Stage__c = 'Contact Verified and Updated',
+        Stage__c = 'Contact Made',
+        Contract_Year__c = '2025-2026',
         Label__c = 'Hot Lead'
       )
     };
@@ -59,7 +60,7 @@ private class ContractBidLabelsFillerTest {
     Contract_Bid__c bid = new Contract_Bid__c(
       Name = 'New Bid',
       Customer__c = customer.Id,
-      Stage__c = 'Contact Verified and Updated',
+      Stage__c = 'Contact Made',
       Contract_Year__c = '2026-2027'
     );
     insert bid;
@@ -77,7 +78,7 @@ private class ContractBidLabelsFillerTest {
     Contract_Bid__c bid = new Contract_Bid__c(
       Name = 'New Bid',
       Customer__c = customer.Id,
-      Stage__c = 'Contact Verified and Updated',
+      Stage__c = 'Contact Made',
       Contract_Year__c = '2026-2027',
       Label__c = 'Hot Lead'
     );
@@ -94,14 +95,14 @@ private class ContractBidLabelsFillerTest {
     Contract_Bid__c previousBid = [
       SELECT Label__c
       FROM Contract_Bid__c
-      WHERE Name = 'Previous Year Bid'
+      WHERE Customer__c = :customer.Id AND Contract_Year__c = '2025-2026'
     ];
 
     Test.startTest();
     insert new Contract_Bid__c(
       Name = 'Current Year Bid',
       Customer__c = customer.Id,
-      Stage__c = 'Contact Verified and Updated',
+      Stage__c = 'Contact Made',
       Contract_Year__c = '2026-2027'
     );
     Test.stopTest();
@@ -120,24 +121,29 @@ private class ContractBidLabelsFillerTest {
     Contract_Bid__c previousBid = [
       SELECT Id
       FROM Contract_Bid__c
-      WHERE Name = 'Previous Year'
+      WHERE Customer__c = :customer.Id AND Contract_Year__c = '2025-2026'
     ];
     Contract_Bid__c olderBid = [
       SELECT Id
       FROM Contract_Bid__c
-      WHERE Name = 'Older Year'
+      WHERE Customer__c = :customer.Id AND Contract_Year__c = '2024-2025'
+    ];
+    Account otherCustomer = [
+      SELECT Id
+      FROM Account
+      WHERE Name = 'Other Customer'
     ];
     Contract_Bid__c otherCustomerBid = [
       SELECT Id
       FROM Contract_Bid__c
-      WHERE Name = 'Other Previous Year'
+      WHERE Customer__c = :otherCustomer.Id AND Contract_Year__c = '2025-2026'
     ];
 
     Test.startTest();
     insert new Contract_Bid__c(
       Name = 'Current Year',
       Customer__c = customer.Id,
-      Stage__c = 'Contact Verified and Updated',
+      Stage__c = 'Contact Made',
       Contract_Year__c = '2026-2027'
     );
     Test.stopTest();
@@ -179,14 +185,15 @@ private class ContractBidLabelsFillerTest {
     Contract_Bid__c previousBid = [
       SELECT Label__c
       FROM Contract_Bid__c
-      WHERE Name = 'Oak Pool 2025 - 2026'
+      WHERE Customer__c = :customer.Id AND Contract_Year__c = '2025-2026'
     ];
 
     Test.startTest();
     insert new Contract_Bid__c(
       Name = 'Oak Pool 2026 - 2027',
       Customer__c = customer.Id,
-      Stage__c = 'Contact Verified and Updated'
+      Stage__c = 'Contact Made',
+      Contract_Year__c = '2026-2027'
     );
     Test.stopTest();
 
