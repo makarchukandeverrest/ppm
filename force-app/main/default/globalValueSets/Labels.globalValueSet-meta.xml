@@ -46,9 +46,9 @@
         <label>Contract Approved</label>
     </customValue>
     <customValue>
-        <fullName>New Lead</fullName>
+        <fullName>Sales Form Lead</fullName>
         <default>false</default>
-        <label>New Lead</label>
+        <label>Sales Form Lead</label>
     </customValue>
     <customValue>
         <fullName>New record created</fullName>
@@ -56,42 +56,20 @@
         <label>New record created</label>
     </customValue>
     <customValue>
-        <fullName>Mass Created</fullName>
+        <fullName>Need Verification</fullName>
         <default>false</default>
-        <label>Mass Created</label>
+        <label>Need Verification</label>
     </customValue>
     <customValue>
-        <fullName>MISSING FILE/CONTACT INFO</fullName>
+        <fullName>info verified</fullName>
         <default>false</default>
-        <label>MISSING FILE/CONTACT INFO</label>
+        <label>Info Verified</label>
     </customValue>
     <customValue>
-        <fullName>Resend Bid</fullName>
-        <default>false</default>
-        <label>Resend Bid</label>
-    </customValue>
-    <customValue>
-        <fullName>Contract Extended</fullName>
-        <default>false</default>
-        <label>Contract Extended</label>
-    </customValue>
-    <customValue>
-        <fullName>Assumptive Lead</fullName>
+        <fullName>Marijana to Complete</fullName>
         <default>false</default>
         <isActive>false</isActive>
-        <label>Assumptive Lead</label>
-    </customValue>
-    <customValue>
-        <fullName>Rania to Complete</fullName>
-        <default>false</default>
-        <isActive>false</isActive>
-        <label>Rania to Complete</label>
-    </customValue>
-    <customValue>
-        <fullName>Goran to Complete</fullName>
-        <default>false</default>
-        <isActive>false</isActive>
-        <label>Goran to Complete</label>
+        <label>Marijana to Complete</label>
     </customValue>
     <customValue>
         <fullName>Natasa to Complete</fullName>
@@ -100,10 +78,46 @@
         <label>Natasa to Complete</label>
     </customValue>
     <customValue>
-        <fullName>Marijana to Complete</fullName>
+        <fullName>Goran to Complete</fullName>
         <default>false</default>
         <isActive>false</isActive>
-        <label>Marijana to Complete</label>
+        <label>Goran to Complete</label>
+    </customValue>
+    <customValue>
+        <fullName>Marijana to do</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>Marijana to do</label>
+    </customValue>
+    <customValue>
+        <fullName>New Lead</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>New Lead</label>
+    </customValue>
+    <customValue>
+        <fullName>Mass Created</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>Mass Created</label>
+    </customValue>
+    <customValue>
+        <fullName>MISSING FILE/CONTACT INFO</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>MISSING FILE/CONTACT INFO</label>
+    </customValue>
+    <customValue>
+        <fullName>Rania to Complete</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>Rania to Complete</label>
+    </customValue>
+    <customValue>
+        <fullName>Value 5</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>Value 5</label>
     </customValue>
     <customValue>
         <fullName>Value 6</fullName>
@@ -116,6 +130,12 @@
         <default>false</default>
         <isActive>false</isActive>
         <label>Verified</label>
+    </customValue>
+    <customValue>
+        <fullName>Assumptive Lead</fullName>
+        <default>false</default>
+        <isActive>false</isActive>
+        <label>Assumptive Lead</label>
     </customValue>
     <customValue>
         <fullName>Check Information</fullName>

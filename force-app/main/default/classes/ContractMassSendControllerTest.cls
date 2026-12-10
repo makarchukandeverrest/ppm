@@ -1768,7 +1768,11 @@ private class ContractMassSendControllerTest {
       LIMIT 1
     ];
 
-    insert new Contract_Bid__c(Customer__c = acc.Id, Lead_Owner__c = rmUser.Id);
+    insert new Contract_Bid__c(
+      Customer__c = acc.Id,
+      Lead_Owner__c = rmUser.Id,
+      Contract_Year__c = '2025-2026'
+    );
 
     Test.startTest();
     Map<Id, String> rmByAccount = MassSendEmailBuilder.resolveRegionalManagerEmailsByAccount(
@@ -1946,9 +1950,13 @@ private class ContractMassSendControllerTest {
 
     Contract_Bid__c selectedBid = new Contract_Bid__c(
       Customer__c = acc.Id,
-      Lead_Owner__c = selectedUser.Id
+      Lead_Owner__c = selectedUser.Id,
+      Contract_Year__c = '2025-2026'
     );
-    Contract_Bid__c otherBid = new Contract_Bid__c(Customer__c = acc.Id);
+    Contract_Bid__c otherBid = new Contract_Bid__c(
+      Customer__c = acc.Id,
+      Contract_Year__c = '2024-2025'
+    );
     insert new List<Contract_Bid__c>{ selectedBid, otherBid };
 
     selectedBid.Lead_Generator__c = selectedUser.Id;
@@ -1983,8 +1991,14 @@ private class ContractMassSendControllerTest {
       LIMIT 1
     ];
 
-    Contract_Bid__c selectedBid = new Contract_Bid__c(Customer__c = acc.Id);
-    Contract_Bid__c otherBid = new Contract_Bid__c(Customer__c = acc.Id);
+    Contract_Bid__c selectedBid = new Contract_Bid__c(
+      Customer__c = acc.Id,
+      Contract_Year__c = '2025-2026'
+    );
+    Contract_Bid__c otherBid = new Contract_Bid__c(
+      Customer__c = acc.Id,
+      Contract_Year__c = '2024-2025'
+    );
     insert new List<Contract_Bid__c>{ selectedBid, otherBid };
 
     otherBid.Lead_Generator__c = leadGenUser.Id;

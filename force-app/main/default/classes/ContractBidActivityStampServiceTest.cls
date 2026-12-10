@@ -2,7 +2,7 @@
 private class ContractBidActivityStampServiceTest {
   @IsTest
   static void stampsBidEmailsCallsEventsAndIgnoresDraftsAndEmailTasks() {
-    Contract_Bid__c bid = insertBid('Information Verified');
+    Contract_Bid__c bid = insertBid('Contact Made');
     Datetime sentAt = clock(-4);
     Datetime sentLaterAt = clock(-1);
     Datetime receivedAt = clock(-2);
@@ -38,14 +38,22 @@ private class ContractBidActivityStampServiceTest {
 
   @IsTest
   static void accountActivityCountsOnlyWhileBidIsOpen() {
-    Account customer = new Account(Name = 'Activity Customer');
+    Account customer = new Account(
+      Name = 'Activity Customer ' + String.valueOf(Crypto.getRandomLong())
+    );
     insert customer;
     Contract_Bid__c openBid = bid(
       customer.Id,
-      'Information Verified',
-      'Open Bid'
+      'Contact Made',
+      'Open Bid',
+      '2025-2026'
     );
-    Contract_Bid__c closedBid = bid(customer.Id, 'Closed - LOST', 'Closed Bid');
+    Contract_Bid__c closedBid = bid(
+      customer.Id,
+      'Closed - LOST',
+      'Closed Bid',
+      '2024-2025'
+    );
     insert new List<Contract_Bid__c>{ openBid, closedBid };
 
     Datetime accountSentAt = clock(-2);
@@ -79,7 +87,7 @@ private class ContractBidActivityStampServiceTest {
 
   @IsTest
   static void movingAndRemovingActivityMovesTheStamp() {
-    Contract_Bid__c source = insertBid('Information Verified');
+    Contract_Bid__c source = insertBid('Contact Made');
     Contract_Bid__c target = insertBid('Contact Made');
     Datetime sentAt = clock(-1);
 
@@ -116,7 +124,7 @@ private class ContractBidActivityStampServiceTest {
 
   @IsTest
   static void deleteAndUndeleteRestoresEmailAndClearsPost() {
-    Contract_Bid__c bid = insertBid('Information Verified');
+    Contract_Bid__c bid = insertBid('Contact Made');
     EmailMessage message = email(bid.Id, false, clock(-1), '3');
     insert message;
     FeedItem post = new FeedItem(
@@ -144,7 +152,7 @@ private class ContractBidActivityStampServiceTest {
 
   @IsTest
   static void deleteAndUndeleteTaskAndEvent() {
-    Contract_Bid__c bid = insertBid('Information Verified');
+    Contract_Bid__c bid = insertBid('Contact Made');
     Task call = task(bid.Id, 'Call', 'Delete me');
     insert call;
     Event meeting = event(bid.Id);
@@ -162,13 +170,13 @@ private class ContractBidActivityStampServiceTest {
 
   @IsTest
   static void stageChangeStampsPreviousStageWithoutRecalculatingOnRename() {
-    Contract_Bid__c bid = insertBid('Information Verified');
+    Contract_Bid__c bid = insertBid('Contact Made');
 
     Test.startTest();
-    bid.Stage__c = 'Contact Made';
+    bid.Stage__c = 'Proposal/Review';
     update bid;
     Contract_Bid__c stamped = reload(bid.Id);
-    System.assertEquals('Information Verified', stamped.Previous_Stage__c);
+    System.assertEquals('Contact Made', stamped.Previous_Stage__c);
     System.assertNotEquals(null, stamped.Last_Stage_Change__c);
 
     Datetime stampedAt = stamped.Last_Stage_Change__c;
@@ -177,13 +185,13 @@ private class ContractBidActivityStampServiceTest {
     Test.stopTest();
 
     stamped = reload(bid.Id);
-    System.assertEquals('Information Verified', stamped.Previous_Stage__c);
+    System.assertEquals('Contact Made', stamped.Previous_Stage__c);
     System.assertEquals(stampedAt, stamped.Last_Stage_Change__c);
   }
 
   @IsTest
   static void unrelatedRecordsDoNotStampTheBid() {
-    Contract_Bid__c bid = insertBid('Information Verified');
+    Contract_Bid__c bid = insertBid('Contact Made');
     Account customer = [SELECT Id FROM Account WHERE Id = :bid.Customer__c];
     Opportunity proposal = new Opportunity(
       Name = 'Unrelated Proposal',
@@ -218,7 +226,9 @@ private class ContractBidActivityStampServiceTest {
   }
 
   private static Contract_Bid__c insertBid(String stage) {
-    Account customer = new Account(Name = 'Customer ' + stage);
+    Account customer = new Account(
+      Name = 'Customer ' + stage + ' ' + String.valueOf(Crypto.getRandomLong())
+    );
     insert customer;
     Contract_Bid__c bid = bid(customer.Id, stage, 'Bid ' + stage);
     insert bid;
@@ -226,10 +236,20 @@ private class ContractBidActivityStampServiceTest {
   }
 
   private static Contract_Bid__c bid(Id customerId, String stage, String name) {
+    return bid(customerId, stage, name, null);
+  }
+
+  private static Contract_Bid__c bid(
+    Id customerId,
+    String stage,
+    String name,
+    String contractYear
+  ) {
     return new Contract_Bid__c(
       Name = name,
       Customer__c = customerId,
-      Stage__c = stage
+      Stage__c = stage,
+      Contract_Year__c = contractYear
     );
   }
 

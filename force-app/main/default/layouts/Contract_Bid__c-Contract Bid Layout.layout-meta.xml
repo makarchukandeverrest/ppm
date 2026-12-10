@@ -62,6 +62,10 @@
                 <behavior>Edit</behavior>
                 <field>Contract_Year__c</field>
             </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Bid_Type__c</field>
+            </layoutItems>
         </layoutColumns>
         <layoutColumns>
             <layoutItems>
@@ -91,22 +95,6 @@
             <layoutItems>
                 <behavior>Edit</behavior>
                 <field>Lead_Generator__c</field>
-            </layoutItems>
-            <layoutItems>
-                <behavior>Edit</behavior>
-                <field>Renewal_Client__c</field>
-            </layoutItems>
-            <layoutItems>
-                <behavior>Edit</behavior>
-                <field>Go_through_Corporate__c</field>
-            </layoutItems>
-            <layoutItems>
-                <behavior>Edit</behavior>
-                <field>RFP__c</field>
-            </layoutItems>
-            <layoutItems>
-                <behavior>Edit</behavior>
-                <field>Connexus__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>
