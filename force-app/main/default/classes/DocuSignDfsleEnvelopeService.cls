@@ -49,6 +49,13 @@ public with sharing class DocuSignDfsleEnvelopeService {
     @TestVisible
     private static final String ROLE_SECONDARY_CONTACT = 'Secondary Contact';
 
+    @TestVisible
+    private static final String DEFAULT_TEMPLATE_REGULAR =
+        'DocuSign_Contract_Regular_Customer';
+    @TestVisible
+    private static final String DEFAULT_TEMPLATE_NEW_CUSTOMER =
+        'DocuSign_Contract_New_Customer';
+
     public class CcRecipient {
         public String name;
         public String email;
@@ -77,6 +84,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
         public List<CcRecipient> ccUsers;
         public String reminderValue;
         public String daysBeforeExpires;
+        /** Optional UI selection; when blank, Apex picks New/Regular default template. */
+        public Id emailTemplateId;
+        public String emailSubject;
+        public String emailBody;
 
         public DfsleEnvelopeSendRequest(
             Id contractBidId,
@@ -104,10 +115,31 @@ public with sharing class DocuSignDfsleEnvelopeService {
     }
 
     @TestVisible
+    private class EnvelopeEmailContent {
+        public String subject;
+        public String body;
+
+        public EnvelopeEmailContent(String subject, String body) {
+            this.subject = subject;
+            this.body = body;
+        }
+    }
+
+    @TestVisible
     public static Boolean FORCE_RESOLVE_DOCUSIGN_ID_IN_TEST = false;
 
-    @AuraEnabled
+    /** Test / legacy helper — same as Aura method with no template selection. */
     public static void sendEnvelopeWithSignature(String accountsWithFilesJSON) {
+        sendEnvelopeWithSignature(accountsWithFilesJSON, null, null, null);
+    }
+
+    @AuraEnabled
+    public static void sendEnvelopeWithSignature(
+        String accountsWithFilesJSON,
+        Id emailTemplateId,
+        String emailSubject,
+        String emailBody
+    ) {
         if (String.isBlank(accountsWithFilesJSON)) {
             return;
         }
@@ -144,7 +176,7 @@ public with sharing class DocuSignDfsleEnvelopeService {
                 if (file == null || file.ToSent != true || file.Id == null) continue;
                 if (!context.cvById.containsKey(file.Id)) continue;
 
-                context.sendRequests.add(new DfsleEnvelopeSendRequest(
+                DfsleEnvelopeSendRequest sendRequest = new DfsleEnvelopeSendRequest(
                     acc.contract.Id,
                     file.Id,
                     acc.email,
@@ -155,7 +187,11 @@ public with sharing class DocuSignDfsleEnvelopeService {
                     ccUsers,
                     acc.reminderValue,
                     acc.daysBeforeExpires
-                ));
+                );
+                sendRequest.emailTemplateId = emailTemplateId;
+                sendRequest.emailSubject = emailSubject;
+                sendRequest.emailBody = emailBody;
+                context.sendRequests.add(sendRequest);
 
                 acc.contract.Stage__c = STAGE_CONTRACT_SENT;
                 if (!context.contractIds.contains(acc.contract.Id)) {
@@ -234,6 +270,38 @@ public with sharing class DocuSignDfsleEnvelopeService {
         String reminderValue,
         String daysBeforeExpires
     ) {
+        return sendEnvelope(
+            contractBidId,
+            mainContentVersionId,
+            signerEmail,
+            signerName,
+            isNewCustomer,
+            accountId,
+            secondaryContact,
+            ccRecipients,
+            reminderValue,
+            daysBeforeExpires,
+            null,
+            null,
+            null
+        );
+    }
+
+    public static String sendEnvelope(
+        Id contractBidId,
+        Id mainContentVersionId,
+        String signerEmail,
+        String signerName,
+        Boolean isNewCustomer,
+        Id accountId,
+        CcRecipient secondaryContact,
+        List<CcRecipient> ccRecipients,
+        String reminderValue,
+        String daysBeforeExpires,
+        Id emailTemplateId,
+        String emailSubject,
+        String emailBody
+    ) {
         List<Id> documentCvIds = new List<Id>{ mainContentVersionId };
 
         dfsle.Envelope env = dfsle.EnvelopeService.getEmptyEnvelope(
@@ -245,9 +313,21 @@ public with sharing class DocuSignDfsleEnvelopeService {
             throw new DocuSignEnvelopeException('ContentVersion not found for Id: ' + mainContentVersionId);
         }
 
-        String envelopeEmailSubject = buildEnvelopeEmailSubject(signerName, mainCv.Title);
-        String envelopeEmailBody = resolveEnvelopeEmailBody(isNewCustomer, accountId);
-        env = env.withEmail(envelopeEmailSubject, envelopeEmailBody);
+        EnvelopeEmailContent emailContent = resolveEnvelopeEmailContent(
+            isNewCustomer,
+            accountId,
+            signerName,
+            mainCv.Title,
+            emailTemplateId,
+            emailSubject,
+            emailBody
+        );
+        // DocuSign emailBlurb is plain text. HTML here is stored on dfsle__Envelope__c
+        // but DocuSign often ignores it and sends the generic "Complete with DocuSign" email.
+        env = env.withEmail(
+            stripHtmlToPlainText(emailContent.subject),
+            stripHtmlToPlainText(emailContent.body)
+        );
 
         List<dfsle.Document> docs = dfsle.DocumentService.getDocuments(
             ContentVersion.SObjectType,
@@ -340,6 +420,262 @@ public with sharing class DocuSignDfsleEnvelopeService {
     @TestVisible
     private static String buildEnvelopeEmailBody(Boolean isNewCustomer, Id accountId) {
         return resolveEnvelopeEmailBody(isNewCustomer, accountId);
+    }
+
+    /**
+     * Resolves DocuSign envelope email subject/body.
+     * - If UI passed a template (and optional edited subject/body): merge that.
+     * - If UI passed nothing: default New/Regular DocuSign templates (same intent as old hardcoded).
+     * - If templates are missing: fall back to hardcoded HTML builders.
+     */
+    @TestVisible
+    private static EnvelopeEmailContent resolveEnvelopeEmailContent(
+        Boolean isNewCustomer,
+        Id accountId,
+        String accountName,
+        String contractFileTitle,
+        Id emailTemplateId,
+        String emailSubject,
+        String emailBody
+    ) {
+        Id resolvedTemplateId = emailTemplateId;
+        if (resolvedTemplateId == null) {
+            resolvedTemplateId = resolveDefaultEmailTemplateId(isNewCustomer);
+        }
+
+        String subject;
+        String body;
+
+        if (resolvedTemplateId != null) {
+            EnvelopeEmailContent merged = mergeEmailTemplateContent(
+                resolvedTemplateId,
+                emailSubject,
+                emailBody,
+                accountId
+            );
+            subject = merged.subject;
+            body = merged.body;
+        }
+
+        if (String.isBlank(subject)) {
+            subject = buildEnvelopeEmailSubject(accountName, contractFileTitle);
+        } else {
+            subject = applyContractYearPrefixToSubject(subject, contractFileTitle);
+        }
+
+        if (String.isBlank(body)) {
+            body = resolveEnvelopeEmailBody(isNewCustomer, accountId);
+        } else {
+            body = sanitizeEnvelopeGreeting(body);
+        }
+
+        return new EnvelopeEmailContent(subject, body);
+    }
+
+    @TestVisible
+    private static Id resolveDefaultEmailTemplateId(Boolean isNewCustomer) {
+        String developerName = isNewCustomer == true
+            ? DEFAULT_TEMPLATE_NEW_CUSTOMER
+            : DEFAULT_TEMPLATE_REGULAR;
+
+        List<EmailTemplate> templates = [
+            SELECT Id
+            FROM EmailTemplate
+            WHERE DeveloperName = :developerName AND IsActive = TRUE
+            LIMIT 1
+        ];
+        return templates.isEmpty() ? null : templates[0].Id;
+    }
+
+    private static EnvelopeEmailContent mergeEmailTemplateContent(
+        Id templateId,
+        String subjectOverride,
+        String bodyOverride,
+        Id accountId
+    ) {
+        Id contactId = resolvePrimaryContactId(accountId);
+        Id whatId = accountId;
+
+        String subject = subjectOverride;
+        String body = bodyOverride;
+
+        if (String.isBlank(subject) || String.isBlank(body)) {
+            try {
+                Messaging.SingleEmailMessage rendered = Messaging.renderStoredEmailTemplate(
+                    templateId,
+                    contactId,
+                    whatId
+                );
+                if (String.isBlank(subject)) {
+                    subject = rendered.getSubject();
+                }
+                if (String.isBlank(body)) {
+                    body = String.isNotBlank(rendered.getHtmlBody())
+                        ? rendered.getHtmlBody()
+                        : rendered.getPlainTextBody();
+                }
+            } catch (Exception ex) {
+                System.debug(
+                    LoggingLevel.WARN,
+                    'DocuSign email template render failed: ' + ex.getMessage()
+                );
+            }
+        }
+
+        if (String.isNotBlank(subjectOverride) || String.isNotBlank(bodyOverride)) {
+            String preparedSubject = MassSendEmailBuilder.prepareForRenderEmailTemplate(
+                subject,
+                contactId
+            );
+            String preparedBody = MassSendEmailBuilder.prepareForRenderEmailTemplate(
+                body,
+                contactId
+            );
+            try {
+                List<String> toRender = new List<String>{ preparedBody };
+                if (String.isNotBlank(preparedSubject)) {
+                    toRender.add(preparedSubject);
+                }
+                List<Messaging.RenderEmailTemplateBodyResult> renderResults = Messaging.renderEmailTemplate(
+                    contactId,
+                    whatId,
+                    toRender
+                );
+                if (!renderResults.isEmpty() && renderResults[0].getSuccess()) {
+                    body = renderResults[0].getMergedBody();
+                }
+                if (
+                    renderResults.size() > 1 &&
+                    renderResults[1].getSuccess() &&
+                    String.isNotBlank(preparedSubject)
+                ) {
+                    subject = renderResults[1].getMergedBody();
+                }
+            } catch (Exception ex) {
+                System.debug(
+                    LoggingLevel.WARN,
+                    'DocuSign email override merge failed: ' + ex.getMessage()
+                );
+                subject = preparedSubject;
+                body = preparedBody;
+            }
+        }
+
+        return new EnvelopeEmailContent(subject, body);
+    }
+
+    private static Id resolvePrimaryContactId(Id accountId) {
+        if (accountId == null) {
+            return null;
+        }
+        List<Account> accounts = [
+            SELECT Primary_Contact__c
+            FROM Account
+            WHERE Id = :accountId
+            LIMIT 1
+        ];
+        if (accounts.isEmpty()) {
+            return null;
+        }
+        return accounts[0].Primary_Contact__c;
+    }
+
+    @TestVisible
+    private static String applyContractYearPrefixToSubject(
+        String subject,
+        String contractFileTitle
+    ) {
+        if (String.isBlank(subject)) {
+            return subject;
+        }
+        String secondYear = extractSecondContractYear(contractFileTitle);
+        if (String.isBlank(secondYear)) {
+            return subject;
+        }
+        String trimmed = subject.trim();
+        if (trimmed.startsWith(secondYear + ' ')) {
+            return trimmed;
+        }
+        return secondYear + ' ' + trimmed;
+    }
+
+    @TestVisible
+    private static String sanitizeEnvelopeGreeting(String body) {
+        if (String.isBlank(body)) {
+            return body;
+        }
+        String out = body;
+        out = out.replaceAll('(?i)Hi\\s+,', 'Hi,');
+        out = out.replaceAll('(?i)Hello\\s+,', 'Hello,');
+        out = out.replaceAll('\\{\\{\\{?Contact\\.FirstName\\}\\}\\}?', '');
+        out = out.replaceAll('\\{!Contact\\.FirstName\\}', '');
+        return out;
+    }
+
+    @TestVisible
+    private static String stripHtmlToPlainText(String html) {
+        if (String.isBlank(html)) {
+            return html;
+        }
+
+        String text = html.replace('\r', '');
+        text = text.replaceAll('(?i)<style[\\s\\S]*?</style>', '');
+        text = text.replaceAll('(?i)<script[\\s\\S]*?</script>', '');
+        text = text.replaceAll('(?i)<head[\\s\\S]*?</head>', '');
+
+        // Turn each <li>...</li> into a single compact bullet line first, so nested
+        // <p> tags inside list items cannot create extra blank lines.
+        Matcher liMatcher = Pattern.compile('(?is)<li[^>]*>(.*?)</li>').matcher(text);
+        List<String> liParts = new List<String>();
+        Integer liCursor = 0;
+        while (liMatcher.find()) {
+            liParts.add(text.substring(liCursor, liMatcher.start()));
+            String item = decodeHtmlEntities(stripTags(liMatcher.group(1))).trim();
+            item = item.replaceAll('\\s+', ' ');
+            if (String.isNotBlank(item)) {
+                liParts.add('• ' + item + '\n');
+            }
+            liCursor = liMatcher.end();
+        }
+        liParts.add(text.substring(liCursor));
+        text = String.join(liParts, '');
+
+        text = text.replaceAll('(?i)</?ul[^>]*>', '\n');
+        text = text.replaceAll('(?i)</?ol[^>]*>', '\n');
+        // Keep link label only (matches old email: "COI" as the visible item).
+        text = text.replaceAll('(?is)<a[^>]*>(.*?)</a>', '$1');
+        text = text.replaceAll('(?i)<br\\s*/?>', '\n');
+        text = text.replaceAll('(?i)</p>', '\n\n');
+        text = text.replaceAll('(?i)</div>', '\n');
+        text = text.replaceAll('(?i)</h[1-6]>', '\n\n');
+        text = stripTags(text);
+        text = decodeHtmlEntities(text);
+        text = text.replaceAll('[ \\t]+', ' ');
+        text = text.replaceAll(' *\\n *', '\n');
+        // Keep one blank line between paragraphs, but not between bullet lines.
+        text = text.replaceAll('(\\n• [^\n]*)\\n{2,}(?=• )', '$1\n');
+        text = text.replaceAll('\\n{3,}', '\n\n');
+        return text.trim();
+    }
+
+    private static String stripTags(String value) {
+        if (String.isBlank(value)) {
+            return '';
+        }
+        return value.replaceAll('<[^>]+>', '');
+    }
+
+    private static String decodeHtmlEntities(String value) {
+        if (String.isBlank(value)) {
+            return '';
+        }
+        return value
+            .replace('&nbsp;', ' ')
+            .replace('&amp;', '&')
+            .replace('&lt;', '<')
+            .replace('&gt;', '>')
+            .replace('&quot;', '"')
+            .replace('&#39;', '\'');
     }
 
     @TestVisible

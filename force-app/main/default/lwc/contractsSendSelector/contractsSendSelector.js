@@ -562,7 +562,14 @@ export default class ContractsSendSelector extends NavigationMixin(LightningElem
             console.log(JSON.stringify(payload));
 
             await sendEnvelopeWithSignature({
-                accountsWithFilesJSON: JSON.stringify(payload)
+                accountsWithFilesJSON: JSON.stringify(payload),
+                emailTemplateId: this.selectedEmailTemplateId || null,
+                emailSubject: this.selectedEmailTemplateId
+                    ? this.emailSubject || null
+                    : null,
+                emailBody: this.selectedEmailTemplateId
+                    ? this.emailBody || null
+                    : null
             });
 
             const sentCount = this.selectedFilesForModal.length;
