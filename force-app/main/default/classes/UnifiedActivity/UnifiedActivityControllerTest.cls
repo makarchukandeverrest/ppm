@@ -1164,7 +1164,7 @@ public class UnifiedActivityControllerTest {
       'DESC',
       20,
       0,
-      UnifiedActivityConstants.TYPE_FEED,
+      'FeedItem',
       null
     );
     UnifiedActivityController.unpinActivity(olderPost.Id, acc.Id);
@@ -1173,7 +1173,7 @@ public class UnifiedActivityControllerTest {
       'DESC',
       20,
       0,
-      UnifiedActivityConstants.TYPE_FEED,
+      'FeedItem',
       null
     );
     Test.stopTest();
@@ -1287,7 +1287,7 @@ public class UnifiedActivityControllerTest {
 
     UnifiedActivityModels.ActivityItem item = new UnifiedActivityModels.ActivityItem(
       UserInfo.getUserId(),
-      UnifiedActivityConstants.TYPE_TASK,
+      'Task',
       'Task',
       'body',
       Datetime.now(),
@@ -1308,7 +1308,7 @@ public class UnifiedActivityControllerTest {
   static void testActivityItemComparator_pinnedFirst() {
     UnifiedActivityModels.ActivityItem pinned = new UnifiedActivityModels.ActivityItem(
       UserInfo.getUserId(),
-      UnifiedActivityConstants.TYPE_FEED,
+      'FeedItem',
       'Pinned',
       'body',
       Datetime.now().addDays(-5),
@@ -1321,7 +1321,7 @@ public class UnifiedActivityControllerTest {
     pinned.pinnedAt = Datetime.now().addDays(-1);
     UnifiedActivityModels.ActivityItem recent = new UnifiedActivityModels.ActivityItem(
       UserInfo.getUserId(),
-      UnifiedActivityConstants.TYPE_FEED,
+      'FeedItem',
       'Recent',
       'body',
       Datetime.now(),
