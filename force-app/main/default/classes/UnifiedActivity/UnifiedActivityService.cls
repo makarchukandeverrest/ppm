@@ -4,11 +4,7 @@ public with sharing class UnifiedActivityService {
   private final UnifiedActivityPinService pinService;
 
   public UnifiedActivityService() {
-    this(
-      new UnifiedActivitySelector(),
-      new UnifiedActivityMapper(),
-      new UnifiedActivityPinService()
-    );
+    this(new UnifiedActivitySelector(), new UnifiedActivityMapper(), new UnifiedActivityPinService());
   }
 
   public UnifiedActivityService(
