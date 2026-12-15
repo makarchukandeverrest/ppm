@@ -520,6 +520,14 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_3.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
                 <targetReference>Get_Recipients_3</targetReference>
             </connector>
@@ -554,6 +562,14 @@
                 <leftValueReference
         >Get_Customer_2.Stop_Sending_Reminders__c</leftValueReference>
                 <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_2.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -596,6 +612,14 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_1.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
                 <targetReference>Get_Recipients</targetReference>
             </connector>
@@ -623,6 +647,14 @@
                 <leftValueReference
         >Get_Customer_Sent.Stop_Sending_Reminders__c</leftValueReference>
                 <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_Sent.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -658,6 +690,14 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_4.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
                 <targetReference>Phone_Call_Task</targetReference>
             </connector>
@@ -685,6 +725,14 @@
                 <leftValueReference
         >Get_Customer_5.Stop_Sending_Reminders__c</leftValueReference>
                 <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference
+        >Get_Customer_5.Block_Contract_Bids__c</leftValueReference>
+                <operator>equalTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
