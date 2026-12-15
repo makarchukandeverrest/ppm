@@ -1,17 +1,27 @@
 public with sharing class UnifiedActivityService {
   private final UnifiedActivitySelector selector;
   private final UnifiedActivityMapper mapper;
+  private final UnifiedActivityPinService pinService;
 
   public UnifiedActivityService() {
-    this(new UnifiedActivitySelector(), new UnifiedActivityMapper());
+    this(new UnifiedActivitySelector(), new UnifiedActivityMapper(), new UnifiedActivityPinService());
   }
 
   public UnifiedActivityService(
     UnifiedActivitySelector selector,
     UnifiedActivityMapper mapper
   ) {
+    this(selector, mapper, new UnifiedActivityPinService());
+  }
+
+  public UnifiedActivityService(
+    UnifiedActivitySelector selector,
+    UnifiedActivityMapper mapper,
+    UnifiedActivityPinService pinService
+  ) {
     this.selector = selector;
     this.mapper = mapper;
+    this.pinService = pinService;
   }
 
   public UnifiedActivityModels.ActivityPageResult getUnifiedActivities(
@@ -74,6 +84,7 @@ public with sharing class UnifiedActivityService {
         noteIdsFromFeed
       )
     );
+    applyPinnedFlags(items, recordIds);
 
     UnifiedActivityUtils.sortItems(items, direction);
     List<UnifiedActivityModels.ActivityItem> filteredItems = UnifiedActivityUtils.applyFilters(
@@ -86,6 +97,33 @@ public with sharing class UnifiedActivityService {
       safePageSize,
       safeOffset
     );
+  }
+
+  private void applyPinnedFlags(
+    List<UnifiedActivityModels.ActivityItem> items,
+    Set<Id> recordIds
+  ) {
+    Map<Id, UnifiedActivityModels.PinnedActivityInfo> pinnedByActivityId = pinService.getPinnedActivities(
+      recordIds
+    );
+    if (pinnedByActivityId.isEmpty()) {
+      return;
+    }
+    for (UnifiedActivityModels.ActivityItem item : items) {
+      if (
+        item == null ||
+        item.id == null ||
+        !pinnedByActivityId.containsKey(item.id)
+      ) {
+        continue;
+      }
+      UnifiedActivityModels.PinnedActivityInfo info = pinnedByActivityId.get(
+        item.id
+      );
+      item.isPinned = true;
+      item.pinnedByName = info.pinnedByName;
+      item.pinnedAt = info.pinnedAt;
+    }
   }
 
   private Map<Id, String> resolveActivityRecordIds(
