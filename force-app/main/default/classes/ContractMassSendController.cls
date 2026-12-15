@@ -510,7 +510,13 @@ public with sharing class ContractMassSendController {
   /**
    * Classic HTML/custom/VF templates from Premier Pool Templates and the running user's
    * private folder (EmailTemplate.FolderId is the User Id for personal templates).
+   * Exposed for DocuSign Contract Bid send and other UIs that need the list without full init.
    */
+  @AuraEnabled(cacheable=true)
+  public static List<TemplateDto> getPremierPoolTemplatesForUi() {
+    return loadPremierPoolTemplatesForUi();
+  }
+
   public static List<TemplateDto> loadPremierPoolTemplatesForUi() {
     List<TemplateDto> out = new List<TemplateDto>();
     Id personalFolderId = UserInfo.getUserId();

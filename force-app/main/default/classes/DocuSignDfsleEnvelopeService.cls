@@ -1,5 +1,4 @@
 public with sharing class DocuSignDfsleEnvelopeService {
-
     private static final String ANCHOR_MAIN = 'SECTION V. ACCEPTANCE OF PROPOSAL';
 
     private static final String ANCHOR_OWNERS_INITIALS = 'Owner\'s Initials:';
@@ -15,8 +14,12 @@ public with sharing class DocuSignDfsleEnvelopeService {
 
     private static final Map<String, String> NEW_CUSTOMER_RESOURCE_URL_BY_LABEL = new Map<String, String>{
         'COI' => Document_Link__mdt.getInstance('COI').Sharing_Link__c,
-        'Recommendation Letter' => Document_Link__mdt.getInstance('Recommendation_Letter').Sharing_Link__c,
-        'General References' => Document_Link__mdt.getInstance('General_References').Sharing_Link__c
+    'Recommendation Letter' => Document_Link__mdt.getInstance(
+        'Recommendation_Letter'
+      )
+      .Sharing_Link__c,
+    'General References' => Document_Link__mdt.getInstance('General_References')
+      .Sharing_Link__c
     };
 
     private static final Set<String> DEFAULT_CC_USER_NAMES = new Set<String>{
@@ -51,6 +54,11 @@ public with sharing class DocuSignDfsleEnvelopeService {
     @TestVisible
     private static final String BLOCKED_CONTRACT_BIDS_SEND_ERROR = 'Cannot send a Contract Bid for this Customer because Contract Bids are blocked on the Customer record.';
 
+  @TestVisible
+  private static final String DEFAULT_TEMPLATE_REGULAR = 'Contract_Send_PDF_Regular_Customer';
+  @TestVisible
+  private static final String DEFAULT_TEMPLATE_NEW_CUSTOMER = 'Contract_Send_PDF_New_Customer';
+
     public class CcRecipient {
         public String name;
         public String email;
@@ -79,6 +87,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
         public List<CcRecipient> ccUsers;
         public String reminderValue;
         public String daysBeforeExpires;
+    /** Optional UI selection; when blank, Apex picks New/Regular default template. */
+    public Id emailTemplateId;
+    public String emailSubject;
+    public String emailBody;
 
         public DfsleEnvelopeSendRequest(
             Id contractBidId,
@@ -105,11 +117,32 @@ public with sharing class DocuSignDfsleEnvelopeService {
         }
     }
 
+  @TestVisible
+  private class EnvelopeEmailContent {
+    public String subject;
+    public String body;
+
+    public EnvelopeEmailContent(String subject, String body) {
+      this.subject = subject;
+      this.body = body;
+    }
+  }
+
     @TestVisible
     public static Boolean FORCE_RESOLVE_DOCUSIGN_ID_IN_TEST = false;
 
-    @AuraEnabled
+  /** Test / legacy helper — same as Aura method with no template selection. */
     public static void sendEnvelopeWithSignature(String accountsWithFilesJSON) {
+    sendEnvelopeWithSignature(accountsWithFilesJSON, null, null, null);
+  }
+
+  @AuraEnabled
+  public static void sendEnvelopeWithSignature(
+    String accountsWithFilesJSON,
+    Id emailTemplateId,
+    String emailSubject,
+    String emailBody
+  ) {
         if (String.isBlank(accountsWithFilesJSON)) {
             return;
         }
@@ -133,14 +166,21 @@ public with sharing class DocuSignDfsleEnvelopeService {
             blockedAccountIds
         );
 
-        Map<Id, List<CcRecipient>> accountToUsersMap = getAccountToUsersMap(context.accountIds);
-        Map<Id, CcRecipient> accountSecondaryContactMap = getAccountSecondaryContactCcRecipients(context.accountIds);
+        Map<Id, List<CcRecipient>> accountToUsersMap = getAccountToUsersMap(
+            context.accountIds
+        );
+        Map<Id, CcRecipient> accountSecondaryContactMap = getAccountSecondaryContactCcRecipients(
+            context.accountIds
+        );
         List<CcRecipient> defaultCcRecipients = getDefaultCcRecipients();
 
         for (AccountWithFiles acc : accountWithFilesList) {
-            if (acc == null || acc.files == null) continue;
-            if (acc.contract == null || acc.contract.Id == null) continue;
-            if (String.isBlank(acc.email) || String.isBlank(acc.accountName)) continue;
+      if (acc == null || acc.files == null)
+        continue;
+      if (acc.contract == null || acc.contract.Id == null)
+        continue;
+      if (String.isBlank(acc.email) || String.isBlank(acc.accountName))
+        continue;
 
             List<CcRecipient> ccUsers = new List<CcRecipient>();
             if (accountToUsersMap.containsKey(acc.accountId)) {
@@ -148,13 +188,17 @@ public with sharing class DocuSignDfsleEnvelopeService {
             }
             ccUsers.addAll(defaultCcRecipients);
 
-            CcRecipient secondaryContact = accountSecondaryContactMap.get(acc.accountId);
+      CcRecipient secondaryContact = accountSecondaryContactMap.get(
+        acc.accountId
+      );
 
             for (FileWrapper file : acc.files) {
-                if (file == null || file.ToSent != true || file.Id == null) continue;
-                if (!context.cvById.containsKey(file.Id)) continue;
+        if (file == null || file.ToSent != true || file.Id == null)
+          continue;
+        if (!context.cvById.containsKey(file.Id))
+          continue;
 
-                context.sendRequests.add(new DfsleEnvelopeSendRequest(
+        DfsleEnvelopeSendRequest sendRequest = new DfsleEnvelopeSendRequest(
                     acc.contract.Id,
                     file.Id,
                     acc.email,
@@ -165,7 +209,11 @@ public with sharing class DocuSignDfsleEnvelopeService {
                     ccUsers,
                     acc.reminderValue,
                     acc.daysBeforeExpires
-                ));
+        );
+        sendRequest.emailTemplateId = emailTemplateId;
+        sendRequest.emailSubject = emailSubject;
+        sendRequest.emailBody = emailBody;
+        context.sendRequests.add(sendRequest);
 
                 acc.contract.Stage__c = STAGE_CONTRACT_SENT;
                 if (!context.contractIds.contains(acc.contract.Id)) {
@@ -199,9 +247,12 @@ public with sharing class DocuSignDfsleEnvelopeService {
 
         private EnvelopeSendContext(List<AccountWithFiles> accountWithFilesList) {
             for (AccountWithFiles acc : accountWithFilesList) {
-                if (acc == null) continue;
-                if (acc.accountId != null) accountIds.add(acc.accountId);
-                if (acc.files == null) continue;
+        if (acc == null)
+          continue;
+        if (acc.accountId != null)
+          accountIds.add(acc.accountId);
+        if (acc.files == null)
+          continue;
                 for (FileWrapper file : acc.files) {
                     if (file != null && file.ToSent == true && file.Id != null) {
                         mainContentVersionIds.add(file.Id);
@@ -210,22 +261,30 @@ public with sharing class DocuSignDfsleEnvelopeService {
             }
 
             if (!mainContentVersionIds.isEmpty()) {
-                cvById = new Map<Id, ContentVersion>([
+        cvById = new Map<Id, ContentVersion>(
+          [
                     SELECT Id
                     FROM ContentVersion
                     WHERE Id IN :mainContentVersionIds
-                ]);
+          ]
+        );
             }
         }
     }
 
-    private static EmailMessage buildEmailMessage(AccountWithFiles acc, FileWrapper file) {
+  private static EmailMessage buildEmailMessage(
+    AccountWithFiles acc,
+    FileWrapper file
+  ) {
         EmailMessage emailMessage = new EmailMessage();
         emailMessage.Status = STATUS_EMAIL_DRAFT;
         emailMessage.RelatedToId = acc.contract.Id;
         emailMessage.FromAddress = UserInfo.getUserEmail();
         emailMessage.FromName = UserInfo.getName();
-        emailMessage.Subject = String.format(EMAIL_SUBJECT_TEMPLATE, new List<String>{ acc.accountName });
+    emailMessage.Subject = String.format(
+      EMAIL_SUBJECT_TEMPLATE,
+      new List<String>{ acc.accountName }
+    );
         emailMessage.ToIds = new List<String>{ acc.accountId };
         emailMessage.ToAddress = acc.email;
         emailMessage.TextBody = String.valueOf(file.ContentDocumentId);
@@ -243,6 +302,38 @@ public with sharing class DocuSignDfsleEnvelopeService {
         List<CcRecipient> ccRecipients,
         String reminderValue,
         String daysBeforeExpires
+  ) {
+    return sendEnvelope(
+      contractBidId,
+      mainContentVersionId,
+      signerEmail,
+      signerName,
+      isNewCustomer,
+      accountId,
+      secondaryContact,
+      ccRecipients,
+      reminderValue,
+      daysBeforeExpires,
+      null,
+      null,
+      null
+    );
+  }
+
+  public static String sendEnvelope(
+    Id contractBidId,
+    Id mainContentVersionId,
+    String signerEmail,
+    String signerName,
+    Boolean isNewCustomer,
+    Id accountId,
+    CcRecipient secondaryContact,
+    List<CcRecipient> ccRecipients,
+    String reminderValue,
+    String daysBeforeExpires,
+    Id emailTemplateId,
+    String emailSubject,
+    String emailBody
     ) {
         assertContractBidsNotBlocked(accountId);
 
@@ -254,12 +345,26 @@ public with sharing class DocuSignDfsleEnvelopeService {
 
         ContentVersion mainCv = queryMainContentVersion(mainContentVersionId);
         if (mainCv == null) {
-            throw new DocuSignEnvelopeException('ContentVersion not found for Id: ' + mainContentVersionId);
+      throw new DocuSignEnvelopeException(
+        'ContentVersion not found for Id: ' + mainContentVersionId
+      );
         }
 
-        String envelopeEmailSubject = buildEnvelopeEmailSubject(signerName, mainCv.Title);
-        String envelopeEmailBody = resolveEnvelopeEmailBody(isNewCustomer, accountId);
-        env = env.withEmail(envelopeEmailSubject, envelopeEmailBody);
+    EnvelopeEmailContent emailContent = resolveEnvelopeEmailContent(
+      isNewCustomer,
+      accountId,
+      signerName,
+      mainCv.Title,
+      emailTemplateId,
+      emailSubject,
+      emailBody
+    );
+    // DocuSign emailBlurb is plain text. HTML here is stored on dfsle__Envelope__c
+    // but DocuSign often ignores it and sends the generic "Complete with DocuSign" email.
+    env = env.withEmail(
+      stripHtmlToPlainText(emailContent.subject),
+      stripHtmlToPlainText(emailContent.body)
+    );
 
         List<dfsle.Document> docs = dfsle.DocumentService.getDocuments(
             ContentVersion.SObjectType,
@@ -267,12 +372,24 @@ public with sharing class DocuSignDfsleEnvelopeService {
         );
         env = env.withDocuments(docs);
         env = env.withRecipients(
-            buildRecipients(contractBidId, signerEmail, signerName, secondaryContact, ccRecipients)
+      buildRecipients(
+        contractBidId,
+        signerEmail,
+        signerName,
+        secondaryContact,
+        ccRecipients
+      )
         );
         env = env.withOptions(buildEnvelopeOptions(contractBidId));
-        env = env.withNotifications(buildEnvelopeNotifications(reminderValue, daysBeforeExpires));
+    env = env.withNotifications(
+      buildEnvelopeNotifications(reminderValue, daysBeforeExpires)
+    );
 
-        String envelopeId = sendOrMockEnvelope(env, mainContentVersionId, contractBidId);
+    String envelopeId = sendOrMockEnvelope(
+      env,
+      mainContentVersionId,
+      contractBidId
+    );
 
         if (String.isNotBlank(envelopeId)) {
             update new ContentVersion(
@@ -281,9 +398,15 @@ public with sharing class DocuSignDfsleEnvelopeService {
                 To_Sent__c = false
             );
 
-            if (accountId != null && DocuSignSentPdfService.requiresSentPdfCopy(mainCv)) {
+      if (
+        accountId != null && DocuSignSentPdfService.requiresSentPdfCopy(mainCv)
+      ) {
                 System.enqueueJob(
-                    new DocuSignSentPdfSaverJob(accountId, mainContentVersionId, envelopeId)
+          new DocuSignSentPdfSaverJob(
+            accountId,
+            mainContentVersionId,
+            envelopeId
+          )
                 );
             }
         }
@@ -294,7 +417,9 @@ public with sharing class DocuSignDfsleEnvelopeService {
     private class DocuSignEnvelopeException extends Exception {
     }
 
-    private static ContentVersion queryMainContentVersion(Id mainContentVersionId) {
+  private static ContentVersion queryMainContentVersion(
+    Id mainContentVersionId
+  ) {
         List<ContentVersion> contentVersions = [
             SELECT Title, FileExtension
             FROM ContentVersion
@@ -304,7 +429,11 @@ public with sharing class DocuSignDfsleEnvelopeService {
         return contentVersions.isEmpty() ? null : contentVersions[0];
     }
 
-    private static String sendOrMockEnvelope(dfsle.Envelope env, Id mainContentVersionId, Id contractBidId) {
+  private static String sendOrMockEnvelope(
+    dfsle.Envelope env,
+    Id mainContentVersionId,
+    Id contractBidId
+  ) {
         if (Test.isRunningTest() && FORCE_RESOLVE_DOCUSIGN_ID_IN_TEST == true) {
             return resolveDocuSignEnvelopeId(null, contractBidId);
         }
@@ -316,9 +445,14 @@ public with sharing class DocuSignDfsleEnvelopeService {
     }
 
     @TestVisible
-    private static String buildEnvelopeEmailSubject(String accountName, String contractFileTitle) {
+  private static String buildEnvelopeEmailSubject(
+    String accountName,
+    String contractFileTitle
+  ) {
         String proposalLabel = ENVELOPE_EMAIL_SUBJECT_PROPOSAL_LABEL;
-        String safeAccountName = String.isBlank(accountName) ? '' : accountName.trim();
+    String safeAccountName = String.isBlank(accountName)
+      ? ''
+      : accountName.trim();
         String secondYear = extractSecondContractYear(contractFileTitle);
 
         if (String.isNotBlank(secondYear)) {
@@ -333,7 +467,8 @@ public with sharing class DocuSignDfsleEnvelopeService {
             return null;
         }
 
-        Matcher yearRangeMatcher = Pattern.compile('(\\d{4})-(\\d{4})').matcher(contractFileTitle);
+    Matcher yearRangeMatcher = Pattern.compile('(\\d{4})-(\\d{4})')
+      .matcher(contractFileTitle);
         if (yearRangeMatcher.find()) {
             return yearRangeMatcher.group(2);
         }
@@ -341,7 +476,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
     }
 
     @TestVisible
-    private static String resolveEnvelopeEmailBody(Boolean isNewCustomer, Id accountId) {
+  private static String resolveEnvelopeEmailBody(
+    Boolean isNewCustomer,
+    Id accountId
+  ) {
         if (isNewCustomer == true) {
             return buildContractEmailBodyHtml(resolveContactFirstName(accountId));
         }
@@ -350,9 +488,269 @@ public with sharing class DocuSignDfsleEnvelopeService {
     }
 
     @TestVisible
-    private static String buildEnvelopeEmailBody(Boolean isNewCustomer, Id accountId) {
+  private static String buildEnvelopeEmailBody(
+    Boolean isNewCustomer,
+    Id accountId
+  ) {
         return resolveEnvelopeEmailBody(isNewCustomer, accountId);
     }
+
+  /**
+   * Resolves DocuSign envelope email subject/body.
+   * - If UI passed a template (and optional edited subject/body): merge that.
+   * - If UI passed nothing: default Contract Send PDF New/Regular templates (same as prod).
+   * - If templates are missing: fall back to hardcoded HTML builders.
+   */
+  @TestVisible
+  private static EnvelopeEmailContent resolveEnvelopeEmailContent(
+    Boolean isNewCustomer,
+    Id accountId,
+    String accountName,
+    String contractFileTitle,
+    Id emailTemplateId,
+    String emailSubject,
+    String emailBody
+  ) {
+    Id resolvedTemplateId = emailTemplateId;
+    if (resolvedTemplateId == null) {
+      resolvedTemplateId = resolveDefaultEmailTemplateId(isNewCustomer);
+    }
+
+    String subject;
+    String body;
+
+    if (resolvedTemplateId != null) {
+      EnvelopeEmailContent merged = mergeEmailTemplateContent(
+        resolvedTemplateId,
+        emailSubject,
+        emailBody,
+        accountId
+      );
+      subject = merged.subject;
+      body = merged.body;
+    }
+
+    if (String.isBlank(subject)) {
+      subject = buildEnvelopeEmailSubject(accountName, contractFileTitle);
+    } else {
+      subject = applyContractYearPrefixToSubject(subject, contractFileTitle);
+    }
+
+    if (String.isBlank(body)) {
+      body = resolveEnvelopeEmailBody(isNewCustomer, accountId);
+    } else {
+      body = sanitizeEnvelopeGreeting(body);
+    }
+
+    return new EnvelopeEmailContent(subject, body);
+  }
+
+  @TestVisible
+  private static Id resolveDefaultEmailTemplateId(Boolean isNewCustomer) {
+    String developerName = isNewCustomer == true
+      ? DEFAULT_TEMPLATE_NEW_CUSTOMER
+      : DEFAULT_TEMPLATE_REGULAR;
+
+    List<EmailTemplate> templates = [
+      SELECT Id
+      FROM EmailTemplate
+      WHERE DeveloperName = :developerName AND IsActive = TRUE
+      LIMIT 1
+    ];
+    return templates.isEmpty() ? null : templates[0].Id;
+  }
+
+  private static EnvelopeEmailContent mergeEmailTemplateContent(
+    Id templateId,
+    String subjectOverride,
+    String bodyOverride,
+    Id accountId
+  ) {
+    Id contactId = resolvePrimaryContactId(accountId);
+    Id whatId = accountId;
+
+    String subject = subjectOverride;
+    String body = bodyOverride;
+
+    if (String.isBlank(subject) || String.isBlank(body)) {
+      try {
+        Messaging.SingleEmailMessage rendered = Messaging.renderStoredEmailTemplate(
+          templateId,
+          contactId,
+          whatId
+        );
+        if (String.isBlank(subject)) {
+          subject = rendered.getSubject();
+        }
+        if (String.isBlank(body)) {
+          body = String.isNotBlank(rendered.getHtmlBody())
+            ? rendered.getHtmlBody()
+            : rendered.getPlainTextBody();
+        }
+      } catch (Exception ex) {
+        System.debug(
+          LoggingLevel.WARN,
+          'DocuSign email template render failed: ' + ex.getMessage()
+        );
+      }
+    }
+
+    if (String.isNotBlank(subjectOverride) || String.isNotBlank(bodyOverride)) {
+      String preparedSubject = MassSendEmailBuilder.prepareForRenderEmailTemplate(
+        subject,
+        contactId
+      );
+      String preparedBody = MassSendEmailBuilder.prepareForRenderEmailTemplate(
+        body,
+        contactId
+      );
+      try {
+        List<String> toRender = new List<String>{ preparedBody };
+        if (String.isNotBlank(preparedSubject)) {
+          toRender.add(preparedSubject);
+        }
+        List<Messaging.RenderEmailTemplateBodyResult> renderResults = Messaging.renderEmailTemplate(
+          contactId,
+          whatId,
+          toRender
+        );
+        if (!renderResults.isEmpty() && renderResults[0].getSuccess()) {
+          body = renderResults[0].getMergedBody();
+        }
+        if (
+          renderResults.size() > 1 &&
+          renderResults[1].getSuccess() &&
+          String.isNotBlank(preparedSubject)
+        ) {
+          subject = renderResults[1].getMergedBody();
+        }
+      } catch (Exception ex) {
+        System.debug(
+          LoggingLevel.WARN,
+          'DocuSign email override merge failed: ' + ex.getMessage()
+        );
+        subject = preparedSubject;
+        body = preparedBody;
+      }
+    }
+
+    return new EnvelopeEmailContent(subject, body);
+  }
+
+  private static Id resolvePrimaryContactId(Id accountId) {
+    if (accountId == null) {
+      return null;
+    }
+    List<Account> accounts = [
+      SELECT Primary_Contact__c
+      FROM Account
+      WHERE Id = :accountId
+      LIMIT 1
+    ];
+    if (accounts.isEmpty()) {
+      return null;
+    }
+    return accounts[0].Primary_Contact__c;
+  }
+
+  @TestVisible
+  private static String applyContractYearPrefixToSubject(
+    String subject,
+    String contractFileTitle
+  ) {
+    if (String.isBlank(subject)) {
+      return subject;
+    }
+    String secondYear = extractSecondContractYear(contractFileTitle);
+    if (String.isBlank(secondYear)) {
+      return subject;
+    }
+    String trimmed = subject.trim();
+    if (trimmed.startsWith(secondYear + ' ')) {
+      return trimmed;
+    }
+    return secondYear + ' ' + trimmed;
+  }
+
+  @TestVisible
+  private static String sanitizeEnvelopeGreeting(String body) {
+    if (String.isBlank(body)) {
+      return body;
+    }
+    String out = body;
+    out = out.replaceAll('(?i)Hi\\s+,', 'Hi,');
+    out = out.replaceAll('(?i)Hello\\s+,', 'Hello,');
+    out = out.replaceAll('\\{\\{\\{?Contact\\.FirstName\\}\\}\\}?', '');
+    out = out.replaceAll('\\{!Contact\\.FirstName\\}', '');
+    return out;
+  }
+
+  @TestVisible
+  private static String stripHtmlToPlainText(String html) {
+    if (String.isBlank(html)) {
+      return html;
+    }
+
+    String text = html.replace('\r', '');
+    text = text.replaceAll('(?i)<style[\\s\\S]*?</style>', '');
+    text = text.replaceAll('(?i)<script[\\s\\S]*?</script>', '');
+    text = text.replaceAll('(?i)<head[\\s\\S]*?</head>', '');
+
+    // Turn each <li>...</li> into a single compact bullet line first, so nested
+    // <p> tags inside list items cannot create extra blank lines.
+    Matcher liMatcher = Pattern.compile('(?is)<li[^>]*>(.*?)</li>')
+      .matcher(text);
+    List<String> liParts = new List<String>();
+    Integer liCursor = 0;
+    while (liMatcher.find()) {
+      liParts.add(text.substring(liCursor, liMatcher.start()));
+      String item = decodeHtmlEntities(stripTags(liMatcher.group(1))).trim();
+      item = item.replaceAll('\\s+', ' ');
+      if (String.isNotBlank(item)) {
+        liParts.add('• ' + item + '\n');
+      }
+      liCursor = liMatcher.end();
+    }
+    liParts.add(text.substring(liCursor));
+    text = String.join(liParts, '');
+
+    text = text.replaceAll('(?i)</?ul[^>]*>', '\n');
+    text = text.replaceAll('(?i)</?ol[^>]*>', '\n');
+    // Keep link label only (matches old email: "COI" as the visible item).
+    text = text.replaceAll('(?is)<a[^>]*>(.*?)</a>', '$1');
+    text = text.replaceAll('(?i)<br\\s*/?>', '\n');
+    text = text.replaceAll('(?i)</p>', '\n\n');
+    text = text.replaceAll('(?i)</div>', '\n');
+    text = text.replaceAll('(?i)</h[1-6]>', '\n\n');
+    text = stripTags(text);
+    text = decodeHtmlEntities(text);
+    text = text.replaceAll('[ \\t]+', ' ');
+    text = text.replaceAll(' *\\n *', '\n');
+    // Keep one blank line between paragraphs, but not between bullet lines.
+    text = text.replaceAll('(\\n• [^\n]*)\\n{2,}(?=• )', '$1\n');
+    text = text.replaceAll('\\n{3,}', '\n\n');
+    return text.trim();
+  }
+
+  private static String stripTags(String value) {
+    if (String.isBlank(value)) {
+      return '';
+    }
+    return value.replaceAll('<[^>]+>', '');
+  }
+
+  private static String decodeHtmlEntities(String value) {
+    if (String.isBlank(value)) {
+      return '';
+    }
+    return value
+      .replace('&nbsp;', ' ')
+      .replace('&amp;', '&')
+      .replace('&lt;', '<')
+      .replace('&gt;', '>')
+      .replace('&quot;', '"')
+      .replace('&#39;', '\'');
+  }
 
     @TestVisible
     private static String resolveContactFirstName(Id accountId) {
@@ -460,7 +858,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
         String resourceLinksHtml = buildEnvelopeResourceLinksHtml();
         if (String.isNotBlank(resourceLinksHtml)) {
             parts.add(
-                '<p>' + escapeHtmlText('Additional reference documents:') + '</p>' + resourceLinksHtml
+        '<p>' +
+          escapeHtmlText('Additional reference documents:') +
+          '</p>' +
+          resourceLinksHtml
             );
         }
 
@@ -582,17 +983,12 @@ public with sharing class DocuSignDfsleEnvelopeService {
         );
 
         return new List<dfsle.Tab>{
-            new dfsle.SignHereTab()
-                .withRequired(true)
-                .withAnchor(mainAnchor),
+      new dfsle.SignHereTab().withRequired(true).withAnchor(mainAnchor),
             new dfsle.TextTab()
                 .withDataLabel('full_name')
                 .withAnchor(mainAnchorFullName),
-            new dfsle.DateSignedTab()
-                .withAnchor(mainAnchorDateSigned),
-            new dfsle.InitialHereTab()
-                .withScale(0.6)
-                .withAnchor(initialAnchor),
+      new dfsle.DateSignedTab().withAnchor(mainAnchorDateSigned),
+      new dfsle.InitialHereTab().withScale(0.6).withAnchor(initialAnchor),
             new dfsle.InitialHereTab()
                 .withScale(0.6)
                 .withRequired(false)
@@ -612,18 +1008,18 @@ public with sharing class DocuSignDfsleEnvelopeService {
         Set<String> seenEmails = new Set<String>();
         Integer routingOrder = 1;
         Boolean secondarySameAsSigner =
-            secondaryContact != null
-            && String.isNotBlank(secondaryContact.email)
-            && String.isNotBlank(signerEmail)
-            && secondaryContact.email.equalsIgnoreCase(signerEmail);
+      secondaryContact != null &&
+      String.isNotBlank(secondaryContact.email) &&
+      String.isNotBlank(signerEmail) &&
+      secondaryContact.email.equalsIgnoreCase(signerEmail);
 
         // Secondary CC stays before the signer only when it is a different person.
         // If Primary == Secondary, keep the signer and skip the duplicate CC.
         if (
-            secondaryContact != null
-            && String.isNotBlank(secondaryContact.email)
-            && !secondarySameAsSigner
-            && addCarbonCopyRecipient(
+      secondaryContact != null &&
+      String.isNotBlank(secondaryContact.email) &&
+      !secondarySameAsSigner &&
+      addCarbonCopyRecipient(
                 recipients,
                 secondaryContact,
                 ROLE_SECONDARY_CONTACT,
@@ -652,13 +1048,15 @@ public with sharing class DocuSignDfsleEnvelopeService {
 
         if (ccRecipients != null) {
             for (CcRecipient ccRecipient : ccRecipients) {
-                if (addCarbonCopyRecipient(
+        if (
+          addCarbonCopyRecipient(
                     recipients,
                     ccRecipient,
                     ROLE_CARBON_COPY,
                     seenEmails,
                     routingOrder
-                )) {
+          )
+        ) {
                     routingOrder++;
                 }
             }
@@ -729,9 +1127,13 @@ public with sharing class DocuSignDfsleEnvelopeService {
         String daysBeforeExpires
     ) {
         Integer expireAfterDays = parsePositiveDays(daysBeforeExpires, 120);
-        Integer expireWarnDays = expireAfterDays > 10 ? 10 : Math.max(1, expireAfterDays - 1);
+    Integer expireWarnDays = expireAfterDays > 10
+      ? 10
+      : Math.max(1, expireAfterDays - 1);
         Boolean remindEnabled = String.isNotBlank(reminderValue);
-        Integer reminderDays = remindEnabled ? parsePositiveDays(reminderValue, 1) : 1;
+    Integer reminderDays = remindEnabled
+      ? parsePositiveDays(reminderValue, 1)
+      : 1;
 
         return new dfsle.Notifications(
             remindEnabled,
@@ -757,7 +1159,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
         }
     }
 
-    private static String resolveDocuSignEnvelopeId(dfsle.Envelope sent, Id contractBidId) {
+  private static String resolveDocuSignEnvelopeId(
+    dfsle.Envelope sent,
+    Id contractBidId
+  ) {
         return queryLatestDocuSignIdForSource(contractBidId);
     }
 
@@ -807,7 +1212,12 @@ public with sharing class DocuSignDfsleEnvelopeService {
                 } catch (Exception ex) {
                     System.debug(
                         LoggingLevel.FINER,
-                        'DocuSign ID lookup skipped for ' + objectName + '.' + sourceField + ': ' + ex.getMessage()
+            'DocuSign ID lookup skipped for ' +
+              objectName +
+              '.' +
+              sourceField +
+              ': ' +
+              ex.getMessage()
                     );
                 }
             }
@@ -822,8 +1232,7 @@ public with sharing class DocuSignDfsleEnvelopeService {
             for (User userRecord : [
                 SELECT Name, Email
                 FROM User
-                WHERE Name IN :DEFAULT_CC_USER_NAMES
-                AND IsActive = true
+        WHERE Name IN :DEFAULT_CC_USER_NAMES AND IsActive = TRUE
             ]) {
                 if (String.isNotBlank(userRecord.Email)) {
                     recipients.add(ccRecipientFromUser(userRecord));
@@ -831,7 +1240,10 @@ public with sharing class DocuSignDfsleEnvelopeService {
             }
             return recipients;
         } catch (Exception ex) {
-            System.debug(LoggingLevel.ERROR, 'Failed to load default CC recipients: ' + ex.getMessage());
+      System.debug(
+        LoggingLevel.ERROR,
+        'Failed to load default CC recipients: ' + ex.getMessage()
+      );
             return new List<CcRecipient>();
         }
     }
@@ -901,7 +1313,9 @@ public with sharing class DocuSignDfsleEnvelopeService {
     }
 
     @TestVisible
-    private static Map<Id, CcRecipient> getAccountSecondaryContactCcRecipients(Set<Id> accountIds) {
+  private static Map<Id, CcRecipient> getAccountSecondaryContactCcRecipients(
+    Set<Id> accountIds
+  ) {
         Map<Id, CcRecipient> accountSecondaryContactMap = new Map<Id, CcRecipient>();
         if (accountIds == null || accountIds.isEmpty()) {
             return accountSecondaryContactMap;
@@ -942,7 +1356,9 @@ public with sharing class DocuSignDfsleEnvelopeService {
         return contactRecord.Email__c;
     }
 
-    private static Map<Id, List<CcRecipient>> getAccountToUsersMap(Set<Id> accountIds) {
+  private static Map<Id, List<CcRecipient>> getAccountToUsersMap(
+    Set<Id> accountIds
+  ) {
         Map<Id, List<CcRecipient>> accountToUsersMap = new Map<Id, List<CcRecipient>>();
         if (accountIds == null || accountIds.isEmpty()) {
             return accountToUsersMap;
@@ -969,13 +1385,17 @@ public with sharing class DocuSignDfsleEnvelopeService {
                 Lead_Owner__r.Email,
                 Lead_Owner__r.Name
             FROM Contract_Bid__c
-            WHERE Customer__c IN :accountIds
+      WHERE
+        Customer__c IN :accountIds
             AND Stage__c IN :activeStages
-            AND (Lead_Generator__c != NULL OR Lead_Owner__c != NULL)
+        AND (Lead_Generator__c != NULL
+        OR Lead_Owner__c != NULL)
         ];
 
         for (Contract_Bid__c contract : contracts) {
-            List<CcRecipient> recipients = accountToUsersMap.get(contract.Customer__c);
+      List<CcRecipient> recipients = accountToUsersMap.get(
+        contract.Customer__c
+      );
             if (recipients == null) {
                 recipients = new List<CcRecipient>();
                 accountToUsersMap.put(contract.Customer__c, recipients);
@@ -983,13 +1403,24 @@ public with sharing class DocuSignDfsleEnvelopeService {
 
             Set<String> existingEmails = new Set<String>();
             for (CcRecipient existingRecipient : recipients) {
-                if (existingRecipient != null && String.isNotBlank(existingRecipient.email)) {
+        if (
+          existingRecipient != null &&
+          String.isNotBlank(existingRecipient.email)
+        ) {
                     existingEmails.add(existingRecipient.email.toLowerCase());
                 }
             }
 
-            addCcRecipientFromUser(recipients, contract.Lead_Generator__r, existingEmails);
-            addCcRecipientFromUser(recipients, contract.Lead_Owner__r, existingEmails);
+      addCcRecipientFromUser(
+        recipients,
+        contract.Lead_Generator__r,
+        existingEmails
+      );
+      addCcRecipientFromUser(
+        recipients,
+        contract.Lead_Owner__r,
+        existingEmails
+      );
         }
 
         return accountToUsersMap;

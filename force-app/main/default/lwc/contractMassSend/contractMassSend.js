@@ -5,7 +5,6 @@ import { CloseActionScreenEvent } from 'lightning/actions';
 
 import getInitData from '@salesforce/apex/ContractMassSendController.getInitData';
 import sendContracts from '@salesforce/apex/ContractMassSendController.sendContracts';
-import getTemplateDetails from '@salesforce/apex/ContractMassSendController.getTemplateDetails';
 
 export default class ContractMassSend extends NavigationMixin(LightningElement) {
 
@@ -77,11 +76,15 @@ export default class ContractMassSend extends NavigationMixin(LightningElement) 
             return;
         }
 
+        // Custom Tab "Contract Mass Send" has no @api recordId from Salesforce.
+        // Quick Action Send PDF gets recordId automatically — this path is for the tab
+        // when opened with recordId / c__recordId in page state or URL.
         const state = pageRef.state || {};
         const attrs = pageRef.attributes || {};
         const rid = state.recordId || state.c__recordId || attrs.recordId;
         if (rid) {
-            this.recordId = rid;
+            this._recordId = rid;
+            this.tryInitFromComponentInputs();
         }
     }
 
@@ -270,27 +273,11 @@ export default class ContractMassSend extends NavigationMixin(LightningElement) 
     /* =====================================================
        EVENTS
     ===================================================== */
-    async handleTemplateChange(event) {
-        this.selectedTemplateId = event.detail.value;
-        this.isLoading = true;
-
-        try {
-            const details = await getTemplateDetails({ templateId: this.selectedTemplateId });
-            this.subject = details.subject;
-            this.body = details.body;
-        } catch (error) {
-            this.toast('Error', 'Could not load template details', 'error');
-        } finally {
-            this.isLoading = false;
-        }
-    }
-
-    handleSubjectChange(event) {
-        this.subject = event.detail.value;
-    }
-
-    handleBodyChange(event) {
-        this.body = event.detail.value;
+    handleTemplateSelectorChange(event) {
+        const { templateId, subject, body } = event.detail || {};
+        this.selectedTemplateId = templateId;
+        this.subject = subject || '';
+        this.body = body || '';
     }
 
     toggleCustomer(event) {
@@ -431,7 +418,7 @@ export default class ContractMassSend extends NavigationMixin(LightningElement) 
         try {
             // Try to close as a quick action/modal
             this.dispatchEvent(new CloseActionScreenEvent());
-        } catch (e) {
+        } catch {
             // If not a quick action, try to close the tab
             this[NavigationMixin.Navigate]({
                 type: 'standard__objectPage',
