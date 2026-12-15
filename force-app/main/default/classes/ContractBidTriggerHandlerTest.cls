@@ -128,12 +128,18 @@ private class ContractBidTriggerHandlerTest {
 
     @IsTest
     static void testAfterUpdate_StageChangesToClosedLost() {
-        Contract_Bid__c bid = createBid('Contact Verified and Updated');
-        insert bid;
+        Account acc = new Account(
+            Name = 'Current Customer Before Lost',
+            Current_Customer__c = true
+        );
+        insert acc;
 
-        bid.Stage__c = 'Closed - WON';
-        update bid;
-        System.assertEquals(true, getCurrentCustomer(bid.Customer__c));
+        Contract_Bid__c bid = new Contract_Bid__c(
+            Name = 'Test Bid to Lost',
+            Customer__c = acc.Id,
+            Stage__c = 'Contact Verified and Updated'
+        );
+        insert bid;
 
         bid.Stage__c = 'Closed - LOST';
 
@@ -164,6 +170,30 @@ private class ContractBidTriggerHandlerTest {
             getCurrentCustomer(bid.Customer__c),
             'Unchanged Closed - WON should keep Current Customer checked'
         );
+    }
+
+    @IsTest
+    static void testBeforeUpdate_ClosedStages_BlockProposalReview() {
+        Contract_Bid__c lost = createBid('Closed - LOST');
+        Contract_Bid__c won = createBid('Closed - WON');
+        insert new List<Contract_Bid__c>{ lost, won };
+
+        lost.Stage__c = 'Proposal/Review';
+        won.Stage__c = 'Proposal/Review';
+
+        Test.startTest();
+        update new List<Contract_Bid__c>{ lost, won };
+        Test.stopTest();
+
+        Map<Id, Contract_Bid__c> updated = new Map<Id, Contract_Bid__c>(
+            [
+                SELECT Stage__c
+                FROM Contract_Bid__c
+                WHERE Id IN :new List<Id>{ lost.Id, won.Id }
+            ]
+        );
+        System.assertEquals('Closed - LOST', updated.get(lost.Id).Stage__c);
+        System.assertEquals('Closed - WON', updated.get(won.Id).Stage__c);
     }
 
     private static Boolean getCurrentCustomer(Id accountId) {
