@@ -294,12 +294,6 @@
                 <elementReference>$Flow.CurrentDateTime</elementReference>
             </value>
         </inputAssignments>
-        <inputAssignments>
-            <field>StageName</field>
-            <value>
-                <stringValue>Proposal sent / Customer Reviewing</stringValue>
-            </value>
-        </inputAssignments>
         <object>Opportunity</object>
     </recordUpdates>
     <screens>

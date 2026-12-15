@@ -26,4 +26,14 @@ public with sharing class UnifiedActivityController {
     public static void createChatterPost(Id recordId, String body, List<String> imageContentVersionIds) {
         new UnifiedActivityChatterService().createChatterPost(recordId, body, imageContentVersionIds);
     }
+
+    @AuraEnabled
+    public static void pinActivity(Id activityId, Id contextRecordId) {
+        new UnifiedActivityPinService().setActivityPinned(activityId, contextRecordId, true);
+    }
+
+    @AuraEnabled
+    public static void unpinActivity(Id activityId, Id contextRecordId) {
+        new UnifiedActivityPinService().setActivityPinned(activityId, contextRecordId, false);
+    }
 }

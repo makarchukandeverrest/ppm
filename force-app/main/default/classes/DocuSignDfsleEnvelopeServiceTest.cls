@@ -606,4 +606,114 @@ private class DocuSignDfsleEnvelopeServiceTest {
 
         System.assertEquals(2, recipients.size(), 'Different Secondary stays on the envelope before the signer.');
     }
+
+    @IsTest
+    static void testSendEnvelopeWithSignature_blockedCustomerThrows() {
+        Account acc = [SELECT Id, Name FROM Account LIMIT 1];
+        acc.Block_Contract_Bids__c = true;
+        update acc;
+
+        Contract_Bid__c cb = [SELECT Id, Stage__c FROM Contract_Bid__c LIMIT 1];
+        String stageBefore = cb.Stage__c;
+
+        ContentVersion mainCv = [
+            SELECT Id, ContentDocumentId, Title, To_Sent__c, FileExtension
+            FROM ContentVersion
+            WHERE Title = 'Dfsle Main Contract'
+            LIMIT 1
+        ];
+        FileWrapper fw = new FileWrapper(mainCv);
+        fw.ToSent = true;
+
+        List<AccountWithFiles> accWithFiles = new List<AccountWithFiles>{
+            new AccountWithFiles(
+                acc.Id,
+                acc.Name,
+                'customer@example.com',
+                cb,
+                new List<FileWrapper>{ fw },
+                false,
+                '3',
+                '120',
+                null
+            )
+        };
+
+        Boolean threw = false;
+        try {
+            Test.startTest();
+            DocuSignDfsleEnvelopeService.sendEnvelopeWithSignature(
+                JSON.serialize(accWithFiles)
+            );
+            Test.stopTest();
+        } catch (AuraHandledException ex) {
+            threw = true;
+            System.assert(
+                ex.getMessage()
+                    .contains(
+                        DocuSignDfsleEnvelopeService.BLOCKED_CONTRACT_BIDS_SEND_ERROR
+                    ),
+                'Expected blocked-customer send error'
+            );
+        }
+        System.assertEquals(
+            true,
+            threw,
+            'Send UI path should fail for blocked Customer'
+        );
+
+        Contract_Bid__c cbAfter = [
+            SELECT Stage__c
+            FROM Contract_Bid__c
+            WHERE Id = :cb.Id
+        ];
+        System.assertEquals(
+            stageBefore,
+            cbAfter.Stage__c,
+            'Blocked Customer should not get Contract Sent stage'
+        );
+    }
+
+    @IsTest
+    static void testSendEnvelope_blockedCustomerThrows() {
+        Account acc = [SELECT Id, Name FROM Account LIMIT 1];
+        acc.Block_Contract_Bids__c = true;
+        update acc;
+
+        Contract_Bid__c cb = [SELECT Id FROM Contract_Bid__c LIMIT 1];
+        ContentVersion mainCv = [
+            SELECT Id
+            FROM ContentVersion
+            WHERE Title = 'Dfsle Main Contract'
+            LIMIT 1
+        ];
+
+        Boolean threw = false;
+        try {
+            Test.startTest();
+            DocuSignDfsleEnvelopeService.sendEnvelope(
+                cb.Id,
+                mainCv.Id,
+                'customer@example.com',
+                acc.Name,
+                false,
+                acc.Id,
+                null,
+                null,
+                null,
+                null
+            );
+            Test.stopTest();
+        } catch (Exception ex) {
+            threw = true;
+            System.assert(
+                ex.getMessage()
+                    .contains(
+                        DocuSignDfsleEnvelopeService.BLOCKED_CONTRACT_BIDS_SEND_ERROR
+                    ),
+                'Expected blocked-customer send error'
+            );
+        }
+        System.assertEquals(true, threw, 'Send should fail for blocked Customer');
+    }
 }
