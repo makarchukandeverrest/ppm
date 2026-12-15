@@ -48,6 +48,8 @@ public with sharing class DocuSignDfsleEnvelopeService {
     private static final String ROLE_CARBON_COPY = 'Carbon Copy';
     @TestVisible
     private static final String ROLE_SECONDARY_CONTACT = 'Secondary Contact';
+    @TestVisible
+    private static final String BLOCKED_CONTRACT_BIDS_SEND_ERROR = 'Cannot send a Contract Bid for this Customer because Contract Bids are blocked on the Customer record.';
 
     public class CcRecipient {
         public String name;
@@ -122,6 +124,14 @@ public with sharing class DocuSignDfsleEnvelopeService {
         }
 
         EnvelopeSendContext context = new EnvelopeSendContext(accountWithFilesList);
+
+        Set<Id> blockedAccountIds = getAccountsWithBlockedContractBids(
+            context.accountIds
+        );
+        assertNoBlockedCustomersInSendPayload(
+            accountWithFilesList,
+            blockedAccountIds
+        );
 
         Map<Id, List<CcRecipient>> accountToUsersMap = getAccountToUsersMap(context.accountIds);
         Map<Id, CcRecipient> accountSecondaryContactMap = getAccountSecondaryContactCcRecipients(context.accountIds);
@@ -234,6 +244,8 @@ public with sharing class DocuSignDfsleEnvelopeService {
         String reminderValue,
         String daysBeforeExpires
     ) {
+        assertContractBidsNotBlocked(accountId);
+
         List<Id> documentCvIds = new List<Id>{ mainContentVersionId };
 
         dfsle.Envelope env = dfsle.EnvelopeService.getEmptyEnvelope(
@@ -821,6 +833,70 @@ public with sharing class DocuSignDfsleEnvelopeService {
         } catch (Exception ex) {
             System.debug(LoggingLevel.ERROR, 'Failed to load default CC recipients: ' + ex.getMessage());
             return new List<CcRecipient>();
+        }
+    }
+
+    private static Set<Id> getAccountsWithBlockedContractBids(Set<Id> accountIds) {
+        Set<Id> blockedAccountIds = new Set<Id>();
+        if (accountIds == null || accountIds.isEmpty()) {
+            return blockedAccountIds;
+        }
+
+        for (Account accountRecord : [
+            SELECT Id
+            FROM Account
+            WHERE Id IN :accountIds AND Block_Contract_Bids__c = TRUE
+        ]) {
+            blockedAccountIds.add(accountRecord.Id);
+        }
+        return blockedAccountIds;
+    }
+
+    private static void assertContractBidsNotBlocked(Id accountId) {
+        if (accountId == null) {
+            return;
+        }
+        List<Account> accounts = [
+            SELECT Block_Contract_Bids__c
+            FROM Account
+            WHERE Id = :accountId
+            LIMIT 1
+        ];
+        if (!accounts.isEmpty() && accounts[0].Block_Contract_Bids__c == true) {
+            throw new DocuSignEnvelopeException(BLOCKED_CONTRACT_BIDS_SEND_ERROR);
+        }
+    }
+
+    private static void assertNoBlockedCustomersInSendPayload(
+        List<AccountWithFiles> accountWithFilesList,
+        Set<Id> blockedAccountIds
+    ) {
+        if (
+            blockedAccountIds == null ||
+            blockedAccountIds.isEmpty() ||
+            accountWithFilesList == null
+        ) {
+            return;
+        }
+
+        for (AccountWithFiles acc : accountWithFilesList) {
+            if (
+                acc == null ||
+                acc.accountId == null ||
+                !blockedAccountIds.contains(acc.accountId) ||
+                acc.files == null
+            ) {
+                continue;
+            }
+            for (FileWrapper file : acc.files) {
+                if (file != null && file.ToSent == true) {
+                    AuraHandledException blockedSendError = new AuraHandledException(
+                        BLOCKED_CONTRACT_BIDS_SEND_ERROR
+                    );
+                    blockedSendError.setMessage(BLOCKED_CONTRACT_BIDS_SEND_ERROR);
+                    throw blockedSendError;
+                }
+            }
         }
     }
 
