@@ -24,7 +24,8 @@ const REGIONAL_MANAGER_OPTIONS = [
   { label: "Marijana Zarkovic", value: "Marijana Zarkovic" },
   { label: "Hamzah Alqwaqneh", value: "Hamzah Alqwaqneh" },
   { label: "Ammar Alkwakneh", value: "Ammar Alkwakneh" },
-  { label: "Stanislav Kryshtalian", value: "Stanislav Kryshtalian" }
+  { label: "Stanislav Kryshtalian", value: "Stanislav Kryshtalian" },
+  { label: "Hamzah Ashshi", value: "Hamzah Ashshi" }
 ];
 
 const MAP_MARKER_PATH =
