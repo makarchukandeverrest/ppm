@@ -325,4 +325,47 @@ public with sharing class UnifiedActivitySelector {
     List<SObject> results = Database.query(soql, AccessLevel.USER_MODE);
     return results.isEmpty() ? null : results[0];
   }
+
+  /**
+   * Load comments via FeedItem -> FeedComments subquery so Standard Users
+   * (without View All Data) can read comments they already can see on the post.
+   * Direct FROM FeedComment SOQL is admin/View All Data only.
+   */
+  public List<FeedComment> getFeedCommentsByFeedItemIds(Set<Id> feedItemIds) {
+    if (feedItemIds == null || feedItemIds.isEmpty()) {
+      return new List<FeedComment>();
+    }
+
+    List<FeedComment> comments = new List<FeedComment>();
+    for (FeedItem item : [
+      SELECT
+        Id,
+        (
+          SELECT
+            Id,
+            FeedItemId,
+            CommentBody,
+            RelatedRecordId,
+            CreatedDate,
+            CreatedById,
+            CreatedBy.Name
+          FROM FeedComments
+          ORDER BY CreatedDate ASC
+        )
+      FROM FeedItem
+      WHERE Id IN :feedItemIds
+      WITH USER_MODE
+    ]) {
+      if (item.FeedComments == null || item.FeedComments.isEmpty()) {
+        continue;
+      }
+      for (FeedComment comment : item.FeedComments) {
+        comments.add(comment);
+        if (comments.size() >= MAX_AGGREGATE_ITEMS) {
+          return comments;
+        }
+      }
+    }
+    return comments;
+  }
 }

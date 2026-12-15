@@ -529,12 +529,19 @@ export default class UnifiedActivityFeed extends NavigationMixin(
     });
   }
 
-  openNewActivityRecord(objectApiName, defaults) {
+  openNewActivityRecord(objectApiName, defaults, recordTypeId) {
     if (!this.recordId) {
       return;
     }
 
     const fieldDefaults = defaults || this.getActivityDefaults();
+    const state = {
+      defaultFieldValues: encodeDefaultFieldValues(fieldDefaults),
+      navigationLocation: "RELATED_LIST"
+    };
+    if (recordTypeId) {
+      state.recordTypeId = recordTypeId;
+    }
 
     this[NavigationMixin.Navigate]({
       type: "standard__objectPage",
@@ -542,10 +549,7 @@ export default class UnifiedActivityFeed extends NavigationMixin(
         objectApiName,
         actionName: "new"
       },
-      state: {
-        defaultFieldValues: encodeDefaultFieldValues(fieldDefaults),
-        navigationLocation: "RELATED_LIST"
-      }
+      state
     });
   }
 

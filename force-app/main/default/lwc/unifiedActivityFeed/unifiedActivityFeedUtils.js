@@ -71,27 +71,46 @@ export function timelineItemClass(type) {
   }
 }
 
+function enrichContentParts(parts, keyPrefix) {
+  return (parts || []).map((part, index) => ({
+    ...part,
+    key: `${keyPrefix}-${index}`,
+    isText: part.partType === "text",
+    isImage: part.partType === "image",
+    isFile: part.partType === "file",
+    fileIcon: fileIconName(part.fileName),
+    isClickable:
+      (part.partType === "image" || part.partType === "file") &&
+      !!part.contentDocumentId
+  }));
+}
+
 export function enrichActivities(data, { showSourceLabels = false } = {}) {
   return (data || []).map((item) => {
-    const contentParts = (item.contentParts || []).map((part, index) => ({
-      ...part,
-      key: `${item.id}-${index}`,
-      isText: part.partType === "text",
-      isImage: part.partType === "image",
-      isFile: part.partType === "file",
-      fileIcon: fileIconName(part.fileName),
-      isClickable:
-        (part.partType === "image" || part.partType === "file") &&
-        !!part.contentDocumentId
-    }));
+    const contentParts = enrichContentParts(item.contentParts, item.id);
     const hasDescription = !!(
       item.description && String(item.description).trim()
     );
     const hasDisplayBody = contentParts.length > 0 || hasDescription;
     const isEmail = item.type === ACTIVITY_TYPE.EMAIL;
     const isNote = item.type === ACTIVITY_TYPE.NOTE;
+    const isFeed = item.type === ACTIVITY_TYPE.FEED;
     const attachmentCount = item.attachmentCount || 0;
     const hasAttachments = isEmail && attachmentCount > 0;
+    const comments = (item.comments || []).map((comment, index) => {
+      const commentParts = enrichContentParts(
+        comment.contentParts,
+        `${item.id}-comment-${comment.id || index}`
+      );
+      return {
+        id: comment.id,
+        key: `${item.id}-comment-${comment.id || index}`,
+        body: comment.body || "",
+        createdByName: comment.createdByName || "",
+        displayDate: formatActivityDate(comment.createdDate),
+        contentParts: commentParts
+      };
+    });
 
     return {
       ...item,
@@ -107,7 +126,9 @@ export function enrichActivities(data, { showSourceLabels = false } = {}) {
       isEvent: item.type === ACTIVITY_TYPE.EVENT,
       isEmail,
       isNote,
-      isFeed: item.type === ACTIVITY_TYPE.FEED,
+      isFeed,
+      comments,
+      hasComments: isFeed && comments.length > 0,
       isPinned: item.isPinned === true,
       pinnedByName: item.pinnedByName || "",
       pinnedMeta: buildPinnedMeta(item.pinnedByName, item.pinnedAt),
