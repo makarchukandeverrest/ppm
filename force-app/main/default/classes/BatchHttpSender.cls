@@ -23,7 +23,10 @@ public with sharing class BatchHttpSender implements Database.Batchable<DocuSign
                     req.secondaryContact,
                     req.ccUsers,
                     req.reminderValue,
-                    req.daysBeforeExpires
+                    req.daysBeforeExpires,
+                    req.emailTemplateId,
+                    req.emailSubject,
+                    req.emailBody
                 );
             } catch (Exception ex) {
                 System.debug('DFSLE envelope send failed: ' + ex.getMessage());

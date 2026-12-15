@@ -1,6 +1,7 @@
 public with sharing class ContractBidTriggerHandler extends TriggerHandler {
   private static final String STAGE_CLOSED_WON = 'Closed - WON';
   private static final String STAGE_CLOSED_LOST = 'Closed - LOST';
+  private static final String STAGE_PROPOSAL_REVIEW = 'Proposal/Review';
 
   List<Contract_Bid__c> newList;
   Map<Id, Contract_Bid__c> oldMap;
@@ -21,7 +22,16 @@ public with sharing class ContractBidTriggerHandler extends TriggerHandler {
   protected override void beforeUpdate() {
     List<Contract_Bid__c> bidsChangedStage = new List<Contract_Bid__c>();
     for (Contract_Bid__c bid : this.newList) {
-      if (this.oldMap.get(bid.Id).Stage__c != bid.Stage__c) {
+      Contract_Bid__c oldBid = this.oldMap.get(bid.Id);
+      // Narrow lock: do not reopen Closed Lost/Won into Proposal/Review.
+      if (
+        (oldBid.Stage__c == STAGE_CLOSED_WON ||
+          oldBid.Stage__c == STAGE_CLOSED_LOST) &&
+        bid.Stage__c == STAGE_PROPOSAL_REVIEW
+      ) {
+        bid.Stage__c = oldBid.Stage__c;
+      }
+      if (oldBid.Stage__c != bid.Stage__c) {
         bidsChangedStage.add(bid);
       }
     }

@@ -18,36 +18,11 @@
             </template>
 
             <template if:false={accessError}>
-                <!-- Email template -->
-                <div class="slds-p-around_medium slds-border_bottom">
-                    <lightning-combobox
-                        name="template"
-                        label="Email Template"
-                        placeholder="Select an email template"
-                        value={selectedTemplateId}
-                        options={templateOptions}
-                        onchange={handleTemplateChange}>
-                    </lightning-combobox>
-
-                    <template if:true={selectedTemplateId}>
-                        <div class="slds-m-top_medium">
-                            <lightning-input
-                                label="Subject"
-                                value={subject}
-                                onchange={handleSubjectChange}
-                                class="slds-m-bottom_small">
-                            </lightning-input>
-
-                            <label class="slds-form-element__label">Body</label>
-                            <lightning-input-rich-text
-                                value={body}
-                                onchange={handleBodyChange}>
-                            </lightning-input-rich-text>
-                        </div>
-                    </template>
-
-
-                </div>
+                <c-email-template-selector
+                    template-options={templateOptions}
+                    ontemplatechange={handleTemplateSelectorChange}
+                    onemailchange={handleTemplateSelectorChange}>
+                </c-email-template-selector>
 
                 <!-- Customers + contracts -->
                 <div class="slds-p-around_medium">
