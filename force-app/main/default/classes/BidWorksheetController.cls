@@ -1,6 +1,4 @@
 public with sharing class BidWorksheetController {
-  private static final String LOG = '🟦 [BidWorksheet] ';
-
   /* =========================================================
        DTOs
     ========================================================= */
@@ -28,15 +26,12 @@ public with sharing class BidWorksheetController {
 
   @AuraEnabled(cacheable=true)
   public static List<FileDto> getBidWorksheets(Id recordId) {
-    System.debug(LOG + 'getBidWorksheets START for recordId: ' + recordId);
-
     if (recordId == null) {
       return new List<FileDto>();
     }
 
     Id customerId = resolveCustomerId(recordId);
     if (customerId == null) {
-      System.debug(LOG + 'No Customer resolved for recordId: ' + recordId);
       return new List<FileDto>();
     }
 
@@ -48,7 +43,6 @@ public with sharing class BidWorksheetController {
     ];
 
     if (links.isEmpty()) {
-      System.debug(LOG + 'No files found for customer');
       return new List<FileDto>();
     }
 
@@ -80,8 +74,6 @@ public with sharing class BidWorksheetController {
       ORDER BY LastModifiedDate DESC
       LIMIT 1
     ];
-
-    System.debug(LOG + 'Found ' + versions.size() + ' Bid files');
 
     List<FileDto> result = new List<FileDto>();
     for (ContentVersion cv : versions) {
