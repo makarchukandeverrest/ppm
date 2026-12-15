@@ -523,7 +523,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_3.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -569,7 +569,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_2.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -615,7 +615,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_1.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -654,7 +654,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_Sent.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -693,7 +693,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_4.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
@@ -732,7 +732,7 @@
             <conditions>
                 <leftValueReference
         >Get_Customer_5.Block_Contract_Bids__c</leftValueReference>
-                <operator>equalTo</operator>
+                <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
