@@ -781,6 +781,11 @@ public class UnifiedActivityControllerTest {
     Test.stopTest();
 
     System.assertEquals(1, result.totalCount);
+    System.assertEquals(
+      'Hello link',
+      result.items[0].title,
+      'Feed title should be plain text without HTML tags'
+    );
     System.assert(
       !result.items[0].contentParts.isEmpty(),
       'Rich text feed should have content parts'

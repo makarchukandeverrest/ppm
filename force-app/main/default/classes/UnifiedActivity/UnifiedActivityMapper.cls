@@ -581,8 +581,14 @@ public with sharing class UnifiedActivityMapper {
       String.isNotBlank(fi.Body) &&
       !UnifiedActivityUtils.containsInlineImageReference(fi.Body)
     ) {
-      String trimmed = fi.Body.trim();
-      return trimmed.length() > 80 ? trimmed.substring(0, 80) + '...' : trimmed;
+      String plainText = UnifiedActivityUtils.stripHtmlToPlainText(fi.Body)
+        .replaceAll('\\s+', ' ')
+        .trim();
+      if (String.isNotBlank(plainText)) {
+        return plainText.length() > 80
+          ? plainText.substring(0, 80) + '...'
+          : plainText;
+      }
     }
     return 'Chatter post';
   }

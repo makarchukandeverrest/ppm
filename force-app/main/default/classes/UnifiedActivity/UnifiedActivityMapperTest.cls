@@ -270,6 +270,25 @@ private class UnifiedActivityMapperTest {
       mapper.buildTrackedChangesCapabilityParts(tracked).size()
     );
     System.assertEquals('Chatter post', mapper.buildFeedItemTitle(emptyFeed));
+    FeedItem htmlFeed = new FeedItem(
+      Title = null,
+      Body = '<p>Hello <a href="http://example.com">link</a></p>',
+      Type = 'TextPost'
+    );
+    System.assertEquals('Hello link', mapper.buildFeedItemTitle(htmlFeed));
+    System.assertEquals(
+      false,
+      mapper.buildFeedItemTitle(htmlFeed).contains('<')
+    );
+    FeedItem emptyHtmlFeed = new FeedItem(
+      Title = null,
+      Body = '<p></p>',
+      Type = 'TextPost'
+    );
+    System.assertEquals(
+      'Chatter post',
+      mapper.buildFeedItemTitle(emptyHtmlFeed)
+    );
     System.assertEquals(0, mapper.buildNoteContentParts('').size());
     System.assert(
       mapper.buildTrackedChangeTitle(
